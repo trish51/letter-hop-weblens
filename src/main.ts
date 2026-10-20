@@ -1,8 +1,11 @@
 // main.ts — Letter Hop game flow: home -> play (daily or practice) -> solved.
 import { debugOn, BUILD, dev } from "./config";
-import "@fontsource/press-start-2p/latin-400.css";
-import "@fontsource/pixelify-sans/latin-400.css";
-import "@fontsource/pixelify-sans/latin-600.css";
+import "@fontsource/fredoka/latin-600.css";
+import "@fontsource/fredoka/latin-700.css";
+import "@fontsource/nunito/latin-600.css";
+import "@fontsource/nunito/latin-700.css";
+import "@fontsource/nunito/latin-800.css";
+import "@fontsource/nunito/latin-900.css";
 import "./style.css";
 import { Backdrop } from "./bg";
 import { Host, cheer } from "./host";
@@ -114,24 +117,24 @@ function placeHost(where: "home" | "play"): void {
 
 function renderHome(): void {
   const p = dailyPuzzle(today());
-  $("cardNum").textContent = `DAILY #${p.number}`;
-  $("cardPar").textContent = `PAR ${p.par}`;
+  $("cardNum").textContent = `Daily #${p.number}`;
+  $("cardPar").textContent = `par ${p.par}`;
   miniWord($("cardStart"), p.start);
   miniWord($("cardEnd"), p.end);
   const d = save.daily?.d === today() ? save.daily : undefined;
   const play = $<HTMLButtonElement>("playBtn");
   if (!saveReady) {
     $("cardStatus").innerHTML = "&nbsp;";
-    play.textContent = "PLAY";
+    play.textContent = "Play";
   } else if (d?.solved) {
-    $("cardStatus").innerHTML = `<span class="good">SOLVED</span> · <b>+${d.pts ?? 0}</b> · next in <b id="cardNext">${fmtCountdown(msToNextDay())}</b>`;
-    play.textContent = "TODAY'S RESULT";
+    $("cardStatus").innerHTML = `<span class="good">Solved!</span> · <b>+${d.pts ?? 0}</b> · next in <b id="cardNext">${fmtCountdown(msToNextDay())}</b>`;
+    play.textContent = "Today's result";
   } else if (d && d.steps.length) {
     $("cardStatus").innerHTML = `In progress · ${d.steps.length} hop${d.steps.length === 1 ? "" : "s"}`;
-    play.textContent = "CONTINUE";
+    play.textContent = "Continue";
   } else {
     $("cardStatus").innerHTML = "Hop from one word to the other!";
-    play.textContent = "PLAY";
+    play.textContent = "Play";
   }
   play.classList.toggle("pulse", !d?.solved);
   $("footPoints").textContent = pts(save.total);
@@ -166,7 +169,7 @@ async function ensureSave(): Promise<void> {
 async function startDaily(): Promise<void> {
   const btn = $<HTMLButtonElement>("playBtn");
   if (!saveReady) {
-    btn.textContent = "LOADING…";
+    btn.textContent = "Loading…";
     btn.disabled = true;
     await ensureSave();
     btn.disabled = false;
@@ -209,7 +212,7 @@ function begin(l: Ladder, m: "daily" | "practice"): void {
   draft = current(l);
   busy = false;
   paused = false;
-  $("playMode").textContent = m === "daily" ? `DAILY #${l.puzzle.number}` : "PRACTICE";
+  $("playMode").textContent = m === "daily" ? `Daily #${l.puzzle.number}` : "Practice";
   $("parCount").textContent = String(l.puzzle.par);
   placeHost("play");
   setScreens(["play"]);
@@ -400,11 +403,12 @@ function doHint(): void {
 function confetti(): void {
   const box = document.createElement("div");
   box.className = "confetti";
-  const colors = ["#ff2a6d", "#05d9e8", "#ffd319", "#3dffa2", "#f4f0ff"];
+  const colors = ["#ff7a59", "#ffcf3f", "#4cbb5e", "#2a8fd0", "#ff8fb8", "#ffffff"];
   for (let i = 0; i < 60; i++) {
     const c = document.createElement("i");
     c.style.left = Math.random() * 100 + "%";
     c.style.background = colors[i % colors.length];
+    if (i % 3 === 0) c.className = "round";
     c.style.setProperty("--dx", (Math.random() * 120 - 60).toFixed(0) + "px");
     c.style.setProperty("--r", (Math.random() * 720 - 360).toFixed(0) + "deg");
     c.style.animationDuration = (1.4 + Math.random() * 1.4).toFixed(2) + "s";
@@ -470,26 +474,26 @@ function showDone(animate: boolean): void {
   const n = l.steps.length;
   const p = l.puzzle;
   $("doneTag").textContent = mode === "daily" ? `DAILY #${p.number} SOLVED` : "PRACTICE SOLVED";
-  $("doneTitle").textContent = n <= p.par ? (l.hints ? "PAR!" : "PERFECT!") : n === p.par + 1 ? "SO CLOSE!" : "SOLVED!";
+  $("doneTitle").textContent = n <= p.par ? (l.hints ? "Par!" : "Perfect!") : n === p.par + 1 ? "So close!" : "Solved!";
   $("doneLine").innerHTML = `<b>${n}</b> hops · par <b>${p.par}</b> · <b>${fmtClock(l.elapsedMs)}</b>`;
   $("breakdown").innerHTML = breakdownHtml(s, l.hints);
-  const route = [p.start, ...p.route, p.end].map((w) => `<b>${w.toUpperCase()}</b>`).join(" › ");
+  const route = [p.start, ...p.route, p.end].map((w) => `<b>${w.toUpperCase()}</b>`).join(" → ");
   $("doneRoute").innerHTML = n > p.par ? `A par route: ${route}` : "";
   const daily = mode === "daily";
   $("doneTotal").classList.toggle("hidden", !daily);
   $("doneNext").classList.toggle("hidden", !daily);
   if (daily) {
     const streak = liveStreak();
-    $("doneStreak").textContent = `STREAK ${streak}${streak >= 2 ? " ▲" : ""}${save.bestStreak > streak ? ` · BEST ${save.bestStreak}` : ""}`;
+    $("doneStreak").textContent = `🔥 ${streak} day streak${save.bestStreak > streak ? ` · best ${save.bestStreak}` : ""}`;
     countUp($("donePoints"), animate ? save.total - s.total : save.total, save.total);
     $("doneNext").innerHTML = `Next puzzle in <b id="nextClock">${fmtCountdown(msToNextDay())}</b>`;
-    $("donePrimary").textContent = "LEADERBOARD";
-    $("doneSecondary").textContent = "PRACTICE";
+    $("donePrimary").textContent = "Leaderboard";
+    $("doneSecondary").textContent = "Practice";
     if (lastSubmit) boardStatus(lastSubmit, "doneStatus");
     else $("doneStatus").classList.add("hidden");
   } else {
-    $("donePrimary").textContent = "NEXT PUZZLE ▶";
-    $("doneSecondary").textContent = "DAILY";
+    $("donePrimary").textContent = "Next puzzle ▶";
+    $("doneSecondary").textContent = "Daily";
     $("doneStatus").classList.add("hidden");
   }
   busy = false;
@@ -583,6 +587,7 @@ window.addEventListener("keydown", (e) => {
 // ---------- clock + pause ----------
 
 const backdrop = new Backdrop($<HTMLCanvasElement>("bg"));
+
 let lastT = performance.now();
 let lastSec = -1;
 function frame(t: number): void {
@@ -683,7 +688,7 @@ function debugStatus(): void {
   }
   goHome();
   requestAnimationFrame(frame);
-  const fonts = ['16px "Press Start 2P"', '15px "Pixelify Sans"', '600 15px "Pixelify Sans"'].map((f) => document.fonts.load(f).catch(() => []));
+  const fonts = ['600 16px "Fredoka"', '700 16px "Fredoka"', '700 15px "Nunito"', '800 15px "Nunito"', '900 15px "Nunito"'].map((f) => document.fonts.load(f).catch(() => []));
   await snap.initSnap();
   saveLoad = (async () => {
     const loaded = dev.fresh ? null : await snap.loadSave<Save>();

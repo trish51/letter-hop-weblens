@@ -1,38 +1,21 @@
-// host.ts — the on-screen host: the player's 2D Bitmoji in a pixel frame (or Hopper the frog when
+// host.ts — the on-screen host: the player's 2D Bitmoji in a round frame (or Hopper the frog when
 // there is no Bitmoji), with a speech bubble. Bounces on a valid word, shakes on an invalid one,
 // and celebrates on a solve.
 
-// Hopper, the fallback host: 16x16 pixel art, one character per pixel.
-const FROG = [
-  "................",
-  "..kkk......kkk..",
-  ".kwwbk....kwwbk.",
-  ".kwbbkkkkkkwbbk.",
-  "kggggggggggggggk",
-  "kggggggggggggggk",
-  "kgpgggggggggggpk",
-  "kggddddddddddggk",
-  ".kggggggggggggk.",
-  ".kgllllllllllgk.",
-  "kgllllllllllllgk",
-  "kgllllllllllllgk",
-  ".kgllllllllllgk.",
-  "kkggkkggggkkggkk",
-  "kgg..kkkkkk..ggk",
-  "kkk..........kkk",
-];
-const FROG_COLORS: Record<string, string> = {
-  k: "#05010f", g: "#3dffa2", l: "#b8ffd9", w: "#f4f0ff", b: "#05010f", p: "#ff6fb0", d: "#0b5a3c",
-};
-
+// Hopper, the fallback host: a round little frog, drawn as SVG.
 export function frogSvg(): string {
-  let rects = "";
-  FROG.forEach((row, y) =>
-    [...row].forEach((c, x) => {
-      if (c !== ".") rects += `<rect x="${x}" y="${y}" width="1" height="1" fill="${FROG_COLORS[c]}"/>`;
-    }),
-  );
-  return `<svg viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges">${rects}</svg>`;
+  return `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+  <ellipse cx="50" cy="88" rx="34" ry="7" fill="rgba(20,80,100,.18)"/>
+  <ellipse cx="50" cy="62" rx="38" ry="28" fill="#4cbb5e"/>
+  <ellipse cx="50" cy="70" rx="26" ry="16" fill="#c9f2a8"/>
+  <circle cx="30" cy="36" r="15" fill="#4cbb5e"/><circle cx="70" cy="36" r="15" fill="#4cbb5e"/>
+  <circle cx="30" cy="35" r="10.5" fill="#fff"/><circle cx="70" cy="35" r="10.5" fill="#fff"/>
+  <circle class="pupil" cx="32" cy="37" r="5.5" fill="#23414a"/><circle class="pupil" cx="72" cy="37" r="5.5" fill="#23414a"/>
+  <circle cx="34" cy="34.5" r="2" fill="#fff"/><circle cx="74" cy="34.5" r="2" fill="#fff"/>
+  <ellipse cx="25" cy="58" rx="6" ry="3.6" fill="#ff9cb8" opacity=".75"/><ellipse cx="75" cy="58" rx="6" ry="3.6" fill="#ff9cb8" opacity=".75"/>
+  <path d="M38 56 Q50 66 62 56" stroke="#23414a" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+  <ellipse cx="38" cy="47" rx="7" ry="3" fill="#fff" opacity=".25"/>
+</svg>`;
 }
 
 type Mood = "bounce" | "shake" | "party" | "think";

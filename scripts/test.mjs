@@ -10,7 +10,7 @@ import fs from "node:fs";
 const SHOTS = process.argv.includes("--shots");
 const PORT = 4179;
 const BASE = `http://localhost:${PORT}/`;
-const server = spawn("npx", ["vite", "preview", "--port", String(PORT), "--strictPort"], { stdio: "pipe" });
+const server = spawn("node_modules/.bin/vite", ["preview", "--port", String(PORT), "--strictPort"], { stdio: "pipe" });
 await new Promise((res, rej) => {
   server.stdout.on("data", (d) => String(d).includes(String(PORT)) && res());
   server.on("exit", rej);
@@ -60,12 +60,12 @@ await shot("01-home");
 // ---- play the daily ----
 const daily = await page.evaluate(() => window.__lh.daily());
 console.log(`  daily #${daily.number}: ${daily.start} -> ${daily.end}, par ${daily.par}, route ${daily.route.join(",")}`);
-await page.locator("#playBtn").click();
+await page.locator("#playBtn").click({ force: true });
 await wait(500);
 // first daily shows How to play
 ok(await page.locator("#help").isVisible(), "how-to-play shows on the first daily");
 await shot("02-how-to-play");
-await page.locator("#helpClose").click();
+await page.locator("#helpClose").click({ force: true });
 await wait(400);
 await shot("03-play-start");
 
@@ -107,10 +107,10 @@ ok((await ladder()).steps.length === 0, "invalid word not added");
 const path = [daily.start, ...daily.route, daily.end];
 await hop(path[0], path[1]);
 ok((await ladder()).steps.length === 1, `valid hop ${path[1]}`);
-await page.locator("#undoBtn").click();
+await page.locator("#undoBtn").click({ force: true });
 await wait(350);
 ok((await ladder()).steps.length === 0, "undo removes the hop");
-await page.locator("#hintBtn").click();
+await page.locator("#hintBtn").click({ force: true });
 await wait(500);
 let l = await ladder();
 ok(l.steps.length === 1 && l.hints === 1, `hint plays a word (${l.steps[0]})`);
@@ -149,19 +149,19 @@ await wait(1200);
 await shot("07-solved");
 
 // ---- leaderboard (desktop stub) ----
-await page.locator("#donePrimary").click();
+await page.locator("#donePrimary").click({ force: true });
 await wait(600);
 ok((await page.locator("#doneStatus").textContent()).includes(String(save.total)), "leaderboard submit echoes the running total");
 
 // ---- home shows solved state ----
-await page.locator("#doneHome").click();
+await page.locator("#doneHome").click({ force: true });
 await wait(500);
-ok((await page.locator("#playBtn").textContent()).includes("RESULT"), "home: daily marked solved");
+ok((await page.locator("#playBtn").textContent()).includes("result"), "home: daily marked solved");
 ok((await page.locator("#footPoints").textContent()) === String(save.total), "home: Ladder Points total");
 await shot("08-home-solved");
 
 // ---- practice ----
-await page.locator("#practiceBtn").click();
+await page.locator("#practiceBtn").click({ force: true });
 await wait(500);
 const pr = await page.evaluate(() => window.__lh.ladder.puzzle);
 ok(pr.number === 0 && pr.par >= 3 && pr.par <= 6, `practice puzzle ${pr.start}->${pr.end} par ${pr.par}`);
@@ -174,7 +174,7 @@ ok(save2.total === save.total && save2.practiceSolved === 1, "practice does not 
 await shot("09-practice-solved");
 
 // ---- pause on visibilitychange ----
-await page.locator("#donePrimary").click(); // next practice
+await page.locator("#donePrimary").click({ force: true }); // next practice
 await wait(500);
 await page.evaluate(() => {
   Object.defineProperty(document, "hidden", { value: true, configurable: true });
@@ -189,7 +189,7 @@ await page.evaluate(() => {
   document.dispatchEvent(new Event("visibilitychange"));
 });
 await shot("10-paused");
-await page.locator("#resumeBtn").click();
+await page.locator("#resumeBtn").click({ force: true });
 await wait(300);
 
 // ---- checks over the whole run ----

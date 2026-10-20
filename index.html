@@ -18,12 +18,12 @@
     <section id="home" class="screen">
       <div class="home-icons">
         <button id="helpBtn" class="icon-btn" aria-label="How to play">?</button>
-        <button id="muteBtn" class="icon-btn" aria-label="Sound on or off">♪</button>
+        <button id="muteBtn" class="icon-btn" aria-label="Sound on or off"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path class="wave" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg></button>
       </div>
       <h1 class="logo"><span class="l1">LETTER</span><span class="l2">HOP</span></h1>
       <div id="homeHost" class="home-host"></div>
       <div class="daily-card" id="dailyCard">
-        <div class="card-top"><span id="cardNum">DAILY</span><span id="cardPar">PAR –</span></div>
+        <div class="card-top"><span id="cardNum">Daily</span><span id="cardPar">par –</span></div>
         <div class="card-pair">
           <div id="cardStart" class="mini-word"></div>
           <div class="arrow" aria-hidden="true">▶</div>
@@ -32,18 +32,18 @@
         <div id="cardStatus" class="card-status">&nbsp;</div>
       </div>
       <div class="home-actions">
-        <button id="playBtn" class="btn big pulse">PLAY</button>
+        <button id="playBtn" class="btn big pulse">Play</button>
         <div class="btn-row">
-          <button id="practiceBtn" class="btn small">PRACTICE</button>
-          <button id="homeBoardBtn" class="btn small">LEADERBOARD</button>
+          <button id="practiceBtn" class="btn small alt">Practice</button>
+          <button id="homeBoardBtn" class="btn small alt">Leaderboard</button>
         </div>
       </div>
       <!-- Bottom strip: Snapchat's Lens carousel covers it while people browse Lenses, so only
            secondary info lives here. The logo and PLAY stay in the visible area. -->
       <div class="home-foot">
         <div class="foot-stats">
-          <span>LADDER POINTS <b id="footPoints">0</b></span>
-          <span>STREAK <b id="footStreak">0</b></span>
+          <span>Ladder Points <b id="footPoints">0</b></span>
+          <span>🔥 Streak <b id="footStreak">0</b></span>
         </div>
         <div id="homeStatus" class="status-line hidden"></div>
         <div id="buildTag" class="build-tag hidden"></div>
@@ -54,12 +54,12 @@
     <section id="play" class="screen hidden">
       <div class="play-top">
         <button id="backBtn" class="icon-btn" aria-label="Home">
-          <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 1 1 7h2v8h4v-5h2v5h4V7h2z" fill="currentColor" shape-rendering="crispEdges"/></svg>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11 12 4l8.5 7M6 9.5V19a1 1 0 0 0 1 1h3.5v-5h3v5H17a1 1 0 0 0 1-1V9.5" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </button>
-        <div class="play-title">
-          <div id="playMode" class="play-mode">DAILY #1</div>
+        <div class="play-title"><div class="play-title-pill">
+          <div id="playMode" class="play-mode">Daily #1</div>
           <div id="playClock" class="play-clock">0:00</div>
-        </div>
+        </div></div>
         <div class="step-box">
           <div class="step-label">STEPS</div>
           <div class="step-val"><b id="stepCount">0</b><span>/<i id="parCount">5</i></span></div>
@@ -70,8 +70,8 @@
         <div id="ladder" class="ladder"></div>
       </div>
       <div class="play-actions">
-        <button id="undoBtn" class="btn small">↶ UNDO</button>
-        <button id="hintBtn" class="btn small">HINT <span class="cost">−15</span></button>
+        <button id="undoBtn" class="btn small alt">↶ Undo</button>
+        <button id="hintBtn" class="btn small sun">Hint <span class="cost">−15</span></button>
       </div>
       <div id="keyboard" class="keyboard" aria-label="Keyboard"></div>
     </section>
@@ -80,7 +80,7 @@
     <section id="done" class="screen dim hidden">
       <div class="panel done">
         <div id="doneTag" class="tag">DAILY #1</div>
-        <div id="doneTitle" class="done-title">PAR!</div>
+        <div id="doneTitle" class="done-title">Par!</div>
         <div id="doneLine" class="done-line"></div>
         <div id="breakdown" class="breakdown"></div>
         <div id="doneTotal" class="done-total">
@@ -91,10 +91,10 @@
         <div id="doneRoute" class="route"></div>
         <div id="doneStatus" class="status-line hidden"></div>
         <div id="doneNext" class="next-line"></div>
-        <button id="donePrimary" class="btn">LEADERBOARD</button>
+        <button id="donePrimary" class="btn">Leaderboard</button>
         <div class="btn-row">
-          <button id="doneSecondary" class="btn small">PRACTICE</button>
-          <button id="doneHome" class="btn small">HOME</button>
+          <button id="doneSecondary" class="btn small alt">Practice</button>
+          <button id="doneHome" class="btn small alt">Home</button>
         </div>
       </div>
     </section>
@@ -118,7 +118,7 @@
           <li>Your daily scores add up to your <b class="c-end">Ladder Points</b> on the leaderboard. A new puzzle every day at midnight UTC.</li>
           <li><b>Practice</b> as much as you like: it doesn't count.</li>
         </ul>
-        <button id="helpClose" class="btn">GOT IT</button>
+        <button id="helpClose" class="btn">Got it!</button>
       </div>
     </section>
 
@@ -127,7 +127,7 @@
       <div class="panel">
         <div class="tag">PAUSED</div>
         <p class="pause-note">The clock stopped while you were away.</p>
-        <button id="resumeBtn" class="btn">RESUME</button>
+        <button id="resumeBtn" class="btn">Resume</button>
       </div>
     </section>
 
