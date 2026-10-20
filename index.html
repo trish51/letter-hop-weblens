@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <title>Letter Hop</title>
+  </head>
+  <body>
+    <canvas id="bg" aria-hidden="true"></canvas>
+
+    <!-- The host (Bitmoji or Hopper the frog). Moved between the home and play screens by JS. -->
+    <div id="host" class="host">
+      <div id="hostFace" class="host-face"></div>
+      <div id="bubble" class="bubble"></div>
+    </div>
+
+    <!-- HOME -->
+    <section id="home" class="screen">
+      <div class="home-icons">
+        <button id="helpBtn" class="icon-btn" aria-label="How to play">?</button>
+        <button id="muteBtn" class="icon-btn" aria-label="Sound on or off">♪</button>
+      </div>
+      <h1 class="logo"><span class="l1">LETTER</span><span class="l2">HOP</span></h1>
+      <div id="homeHost" class="home-host"></div>
+      <div class="daily-card" id="dailyCard">
+        <div class="card-top"><span id="cardNum">DAILY</span><span id="cardPar">PAR –</span></div>
+        <div class="card-pair">
+          <div id="cardStart" class="mini-word"></div>
+          <div class="arrow" aria-hidden="true">▶</div>
+          <div id="cardEnd" class="mini-word end"></div>
+        </div>
+        <div id="cardStatus" class="card-status">&nbsp;</div>
+      </div>
+      <div class="home-actions">
+        <button id="playBtn" class="btn big pulse">PLAY</button>
+        <div class="btn-row">
+          <button id="practiceBtn" class="btn small">PRACTICE</button>
+          <button id="homeBoardBtn" class="btn small">LEADERBOARD</button>
+        </div>
+      </div>
+      <!-- Bottom strip: Snapchat's Lens carousel covers it while people browse Lenses, so only
+           secondary info lives here. The logo and PLAY stay in the visible area. -->
+      <div class="home-foot">
+        <div class="foot-stats">
+          <span>LADDER POINTS <b id="footPoints">0</b></span>
+          <span>STREAK <b id="footStreak">0</b></span>
+        </div>
+        <div id="homeStatus" class="status-line hidden"></div>
+        <div id="buildTag" class="build-tag hidden"></div>
+      </div>
+    </section>
+
+    <!-- PLAY -->
+    <section id="play" class="screen hidden">
+      <div class="play-top">
+        <button id="backBtn" class="icon-btn" aria-label="Home">
+          <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 1 1 7h2v8h4v-5h2v5h4V7h2z" fill="currentColor" shape-rendering="crispEdges"/></svg>
+        </button>
+        <div class="play-title">
+          <div id="playMode" class="play-mode">DAILY #1</div>
+          <div id="playClock" class="play-clock">0:00</div>
+        </div>
+        <div class="step-box">
+          <div class="step-label">STEPS</div>
+          <div class="step-val"><b id="stepCount">0</b><span>/<i id="parCount">5</i></span></div>
+        </div>
+      </div>
+      <div id="playHost" class="play-host"></div>
+      <div id="ladderWrap" class="ladder-wrap">
+        <div id="ladder" class="ladder"></div>
+      </div>
+      <div class="play-actions">
+        <button id="undoBtn" class="btn small">↶ UNDO</button>
+        <button id="hintBtn" class="btn small">HINT <span class="cost">−15</span></button>
+      </div>
+      <div id="keyboard" class="keyboard" aria-label="Keyboard"></div>
+    </section>
+
+    <!-- SOLVED -->
+    <section id="done" class="screen dim hidden">
+      <div class="panel done">
+        <div id="doneTag" class="tag">DAILY #1</div>
+        <div id="doneTitle" class="done-title">PAR!</div>
+        <div id="doneLine" class="done-line"></div>
+        <div id="breakdown" class="breakdown"></div>
+        <div id="doneTotal" class="done-total">
+          <div class="label">LADDER POINTS</div>
+          <div id="donePoints" class="points">0</div>
+          <div id="doneStreak" class="done-streak"></div>
+        </div>
+        <div id="doneRoute" class="route"></div>
+        <div id="doneStatus" class="status-line hidden"></div>
+        <div id="doneNext" class="next-line"></div>
+        <button id="donePrimary" class="btn">LEADERBOARD</button>
+        <div class="btn-row">
+          <button id="doneSecondary" class="btn small">PRACTICE</button>
+          <button id="doneHome" class="btn small">HOME</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- HOW TO PLAY -->
+    <section id="help" class="screen dim hidden">
+      <div class="panel help">
+        <div class="tag">HOW TO PLAY</div>
+        <div class="help-demo" aria-hidden="true">
+          <div class="mini-word" data-w="cold"></div>
+          <div class="mini-word" data-w="cord" data-hi="2"></div>
+          <div class="mini-word" data-w="card" data-hi="1"></div>
+          <div class="mini-word" data-w="ward" data-hi="0"></div>
+          <div class="mini-word end" data-w="warm" data-hi="3"></div>
+        </div>
+        <ul class="help-list">
+          <li>Hop from the <b class="c-start">START</b> word to the <b class="c-end">END</b> word.</li>
+          <li><b>Tap a letter</b> on your word, then a key to swap it. Every hop must be a real 4-letter word.</li>
+          <li>Finish in as few hops as you can. <b>Par</b> is the shortest ladder there is.</li>
+          <li><b>100 points</b> at par, −10 for each hop over par, −15 for a hint, plus a bonus for speed.</li>
+          <li>Your daily scores add up to your <b class="c-end">Ladder Points</b> on the leaderboard. A new puzzle every day at midnight UTC.</li>
+          <li><b>Practice</b> as much as you like: it doesn't count.</li>
+        </ul>
+        <button id="helpClose" class="btn">GOT IT</button>
+      </div>
+    </section>
+
+    <!-- PAUSED (when the Lens was hidden mid-puzzle) -->
+    <section id="pause" class="screen dim hidden">
+      <div class="panel">
+        <div class="tag">PAUSED</div>
+        <p class="pause-note">The clock stopped while you were away.</p>
+        <button id="resumeBtn" class="btn">RESUME</button>
+      </div>
+    </section>
+
+    <div id="carouselOverlay" class="carousel-overlay hidden" aria-hidden="true"><i class="t"></i><i class="l"></i><i class="b"></i></div>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>

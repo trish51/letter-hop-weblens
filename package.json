@@ -1,0 +1,25 @@
+{
+  "name": "letter-hop",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host",
+    "words": "node scripts/build_words.mjs",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host",
+    "zip": "npm run build && node scripts/zip.mjs",
+    "test": "node scripts/test.mjs"
+  },
+  "devDependencies": {
+    "archiver": "^7.0.1",
+    "playwright": "^1.56.0",
+    "typescript": "5.6",
+    "vite": "^6.4.4"
+  },
+  "dependencies": {
+    "@fontsource/pixelify-sans": "^5.3.0",
+    "@fontsource/press-start-2p": "^5.3.0",
+    "@snap/web-lens-api": "^0.1.2"
+  }
+}
