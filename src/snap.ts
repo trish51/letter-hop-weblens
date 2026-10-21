@@ -200,7 +200,8 @@ export async function showLeaderboard(total: number): Promise<SubmitResult> {
 
 /** The player's 2D Bitmoji as a loaded <img>, or null (no capability, no avatar, any failure). */
 export async function loadBitmoji(): Promise<HTMLImageElement | null> {
-  if (!has("bitmoji")) return null;
+  // The desktop stub's avatar is a 1x1 placeholder: show Hopper instead.
+  if (!has("bitmoji") || snapchat.isStub) return null;
   try {
     const { hasAvatar } = await snapchat.bitmoji.getAvatarInfo();
     if (!hasAvatar) return null;
