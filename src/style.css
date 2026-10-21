@@ -232,7 +232,7 @@ body.calm canvas#bg { filter: blur(5px) saturate(0.75) brightness(1.06); }
   transition: background 0.15s, color 0.15s, transform 0.15s, box-shadow 0.15s;
 }
 .tile.match { color: var(--match); }
-.tile.changed { background: #ffe3d8; color: var(--coral-edge); --edge: #f6b9a5; }
+.tile.changed { background: var(--match-bg); color: var(--match); --edge: var(--match-edge); } /* the letter you changed: a good move, so green */
 .row.start .tile { color: var(--start); background: var(--start-bg); --edge: var(--start-edge); }
 .row.end .tile { color: var(--end); background: var(--end-bg); --edge: var(--end-edge); }
 .row.end .tile.match { background: var(--match-bg); color: var(--match); --edge: var(--match-edge); }

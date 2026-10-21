@@ -211,6 +211,12 @@ await shot("10-paused");
 await page.locator("#resumeBtn").click({ force: true });
 await wait(300);
 
+// ---- the Lens build ignores dev flags: no day stepper, no build info, always today's puzzle ----
+await page.goto(BASE + "?debug&day=9&noface");
+await page.waitForFunction(() => window.__lh?.ready === true);
+ok(!(await page.locator("#devDay").isVisible()) && !(await page.locator("#buildTag").isVisible()), "?debug does nothing in the Lens build");
+ok((await page.evaluate(() => window.__lh.daily().number)) === daily.number, "?day does nothing in the Lens build");
+
 // ---- checks over the whole run ----
 ok(errors.length === 0, `no console errors ${errors.length ? JSON.stringify(errors.slice(0, 3)) : ""}`);
 ok(offsite.length === 0, `no network beyond the Lens ${offsite.length ? JSON.stringify(offsite.slice(0, 3)) : ""}`);

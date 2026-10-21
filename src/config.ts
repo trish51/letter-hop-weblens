@@ -4,17 +4,23 @@
 //                  only appears when Snapchat confirms a score.
 // DEBUG = true   -> test builds: BUILD under the home buttons, every leaderboard and storage step
 //                  (errors and Snapchat's replies) on screen.
-// Any build can also be switched into debug from the URL with ?debug (desktop testing).
+//
+// DEV TOOLS (?debug and ?day=N in the URL) only exist in test builds: the dev server (npm run dev)
+// and the single-file preview (vite.preview.config.ts). The Lens build (npm run zip) compiles them
+// out (__DEV_TOOLS__ = false), so with DEBUG = false nothing a player can do turns dev mode on.
 export const DEBUG = false;
-export const BUILD = 2;
+export const BUILD = 3;
+
+declare const __DEV_TOOLS__: boolean;
+export const DEV_TOOLS = __DEV_TOOLS__;
 
 const params = new URLSearchParams(location.search);
-export const debugOn = DEBUG || params.has("debug");
+export const debugOn = DEBUG || (DEV_TOOLS && params.has("debug"));
 
 /** Dev URL flags (desktop testing only; Snapchat never passes a query string). */
 export const dev = {
   /** ?day=N  play puzzle #N instead of today's. */
-  day: params.has("day") ? Number(params.get("day")) : undefined,
+  day: DEV_TOOLS && params.has("day") ? Number(params.get("day")) : undefined,
   /** ?inset=120  simulate a top overlay of N px. */
   inset: params.get("inset"),
   /** ?carousel  draw Snapchat's Lens-carousel overlay areas on top of the game. */

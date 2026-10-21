@@ -7,5 +7,6 @@ import { viteSingleFile } from "vite-plugin-singlefile";
 export default defineConfig({
   base: "./",
   plugins: [viteSingleFile()],
+  define: { __DEV_TOOLS__: "true" }, // the preview keeps the Dev mode toggle
   build: { outDir: "dist-preview", target: "es2020", assetsInlineLimit: 100_000_000 },
 });
