@@ -76,6 +76,11 @@ export const sfx = {
     tone(N(27), 0.5, 0.45, 0.07, "triangle");
     tone(N(15), 0.5, 0.45, 0.05, "square");
   },
+  /** Hopper's croak when poked. */
+  croak: () => {
+    tone(190, 0, 0.11, 0.07, "square", 120);
+    tone(170, 0.13, 0.13, 0.07, "square", 105);
+  },
   /** Score count-up tick. */
   tick: () => tone(N(24), 0, 0.025, 0.03),
   button: () => tone(N(19), 0, 0.05, 0.06),

@@ -110,28 +110,30 @@ body.calm canvas#bg { filter: blur(5px) saturate(0.75) brightness(1.06); }
    (it never reaches the left 13%), and PLAY sits above the reserved bottom strip (.home-foot). */
 #home { align-items: center; padding-top: calc(var(--safe-top) + 6.5vh); }
 .home-icons { position: absolute; top: calc(var(--safe-top) + 6.5vh + 6px); right: 14px; display: flex; flex-direction: column; gap: 12px; z-index: 2; }
-/* Logo: LETTER bobs on a slow wave; every 6 s HOP does a frog hop and a few sparkles pop. */
-.logo { font-family: var(--display); font-weight: 700; line-height: 0.92; text-align: center; margin-top: 1.6vh; }
+/* Logo: LETTER bobs gently all the time. HOP does a big frog hop now and then (every ~14 s) or when
+   tapped; main.ts adds .hop and removes it when the hop ends, so taps can't stack or cut it off. */
+.logo { font-family: var(--display); font-weight: 700; line-height: 0.92; text-align: center; margin-top: 1.6vh; cursor: pointer; }
 .logo > span { display: block; position: relative; filter: drop-shadow(0 5px 0 rgba(35, 65, 74, 0.25)); }
 .logo .ch { display: inline-block; font-style: normal; paint-order: stroke fill; -webkit-text-stroke: 9px #ffffff; }
 .logo .l1 { font-size: clamp(38px, 12vw, 56px); color: var(--leaf-dark); letter-spacing: 1px; transform: rotate(-3deg); }
-.logo .l1 .ch { animation: wave 3.2s ease-in-out infinite; animation-delay: calc(var(--k) * -0.22s); }
+.logo .l1 .ch { animation: logobob 3.6s ease-in-out infinite; animation-delay: calc(var(--k) * -0.3s); }
 .logo .l2 { font-size: clamp(54px, 17vw, 80px); color: var(--sun); margin-top: 2px; transform: rotate(2deg); letter-spacing: 2px; }
-.logo .l2 .ch { -webkit-text-stroke: 10px var(--leaf-dark); transform-origin: 50% 100%; animation: logohop 6s cubic-bezier(0.3, 0.8, 0.4, 1) infinite; animation-delay: calc(1.2s + var(--k) * 0.07s); }
-@keyframes wave { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-4px) rotate(-2deg); } }
+.logo .l2 .ch { -webkit-text-stroke: 10px var(--leaf-dark); transform-origin: 50% 100%; animation: logobob 3.6s ease-in-out infinite; animation-delay: calc(-1.2s + var(--k) * -0.3s); }
+.logo.hop .l2 .ch { animation: logohop 1.15s cubic-bezier(0.3, 0.8, 0.4, 1) both; animation-delay: calc(var(--k) * 0.08s); }
+@keyframes logobob { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-3px) rotate(-1.5deg); } }
 @keyframes logohop {
-  0%, 70%, 100% { transform: none; }
-  73% { transform: translateY(2px) scale(1.12, 0.84); }
-  79% { transform: translateY(-22px) scale(0.92, 1.1) rotate(-4deg); }
-  85% { transform: translateY(0) scale(1.1, 0.9); }
-  89% { transform: translateY(-4px) scale(0.98, 1.03); }
-  93% { transform: none; }
+  0%, 100% { transform: none; }
+  12% { transform: translateY(2px) scale(1.12, 0.84); }
+  38% { transform: translateY(-24px) scale(0.92, 1.1) rotate(-4deg); }
+  62% { transform: translateY(0) scale(1.1, 0.9); }
+  78% { transform: translateY(-4px) scale(0.98, 1.03); }
 }
-.logo .spk { position: absolute; width: 14px; height: 14px; opacity: 0; animation: spark 6s ease-out infinite; animation-delay: 1.2s; background: #fff; clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); }
+.logo .spk { position: absolute; width: 14px; height: 14px; opacity: 0; background: #fff; clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); }
+.logo.hop .spk { animation: spark 1.15s ease-out both; }
 .logo .spk.s1 { left: 6%; top: 8%; }
-.logo .spk.s2 { right: 4%; top: -4%; width: 18px; height: 18px; animation-delay: 1.3s; }
-.logo .spk.s3 { right: 14%; bottom: 0; width: 11px; height: 11px; animation-delay: 1.4s; background: #fff6b0; }
-@keyframes spark { 0%, 82% { opacity: 0; transform: scale(0.2) rotate(0); } 86% { opacity: 1; transform: scale(1.1) rotate(45deg); } 95%, 100% { opacity: 0; transform: scale(0.4) rotate(90deg); } }
+.logo .spk.s2 { right: 4%; top: -4%; width: 18px; height: 18px; animation-delay: 0.06s; }
+.logo .spk.s3 { right: 14%; bottom: 0; width: 11px; height: 11px; animation-delay: 0.12s; background: #fff6b0; }
+@keyframes spark { 0%, 50% { opacity: 0; transform: scale(0.2) rotate(0); } 62% { opacity: 1; transform: scale(1.1) rotate(45deg); } 90%, 100% { opacity: 0; transform: scale(0.4) rotate(90deg); } }
 .home-host { flex: 1; min-height: 120px; display: flex; align-items: center; justify-content: center; width: 100%; }
 .home-actions { width: 100%; max-width: 360px; margin-top: 2px; }
 .home-foot { width: 100%; max-width: 360px; min-height: 15.5vh; padding-top: 14px; display: flex; flex-direction: column; gap: 6px; }
@@ -163,7 +165,17 @@ body.calm canvas#bg { filter: blur(5px) saturate(0.75) brightness(1.06); }
   display: grid; place-items: center;
 }
 .host-face img { width: 112%; height: 112%; object-fit: cover; object-position: 50% 20%; margin-top: 10%; }
-.host-face.frog svg { width: 86%; height: 86%; margin-top: 12%; }
+.host-face.frog svg { width: 86%; height: 86%; margin-top: 12%; overflow: visible; transform-origin: 50% 90%; }
+/* Tap Hopper on the home screen: a jelly wobble, a blink and a little tongue "blep". */
+.home-host .host-face { cursor: pointer; }
+.host-face svg .eyes { transform-box: view-box; transform-origin: 50px 36px; }
+.host-face svg .tongue { transform-box: view-box; transform-origin: 50px 60px; transform: scaleY(0); }
+.host-face.poke svg { animation: jelly 0.9s ease-out; }
+.host-face.poke svg .eyes { animation: blink 0.9s ease-out; }
+.host-face.poke svg .tongue { animation: blep 0.9s ease-out; }
+@keyframes jelly { 0%, 100% { transform: none; } 14% { transform: scale(1.16, 0.84); } 30% { transform: scale(0.9, 1.1); } 46% { transform: scale(1.06, 0.95); } 62% { transform: scale(0.98, 1.02); } }
+@keyframes blink { 0%, 14%, 34%, 100% { transform: none; } 20%, 26% { transform: scaleY(0.1); } }
+@keyframes blep { 0%, 30%, 92%, 100% { transform: scaleY(0); } 42%, 78% { transform: scaleY(1); } }
 .bubble {
   position: absolute; left: calc(100% + 14px); top: 50%; transform: translateY(-50%) scale(0.6); transform-origin: left center;
   white-space: nowrap; max-width: 62vw; overflow: hidden; text-overflow: ellipsis;
@@ -255,8 +267,8 @@ body.calm canvas#bg { filter: blur(5px) saturate(0.75) brightness(1.06); }
 .keyboard.coach { box-shadow: 0 0 0 3px var(--sun), 0 0 22px rgba(255, 207, 63, 0.7); animation: glow 1.2s ease-in-out infinite; }
 @keyframes glow { 50% { box-shadow: 0 0 0 3px var(--sun), 0 0 8px rgba(255, 207, 63, 0.3); } }
 @keyframes wiggle { 30% { transform: translateY(-8px); } 60% { transform: translateY(2px); } }
-.ladder.solved .tile { background: var(--match-bg); color: var(--match); --edge: var(--match-edge); animation: wave 0.7s cubic-bezier(0.3, 1.4, 0.5, 1) both; animation-delay: calc(var(--i) * 40ms); }
-@keyframes wave { 40% { transform: translateY(-12px) scale(1.08); } }
+.ladder.solved .tile { background: var(--match-bg); color: var(--match); --edge: var(--match-edge); animation: tilewave 0.7s cubic-bezier(0.3, 1.4, 0.5, 1) both; animation-delay: calc(var(--i) * 40ms); }
+@keyframes tilewave { 40% { transform: translateY(-12px) scale(1.08); } }
 .connector { display: none; }
 
 .play-actions { display: flex; gap: 12px; margin-top: 4px; }
@@ -342,5 +354,5 @@ body.calm canvas#bg { filter: blur(5px) saturate(0.75) brightness(1.06); }
 .carousel-overlay .b { left: 0; right: 0; bottom: 0; height: 15.5%; }
 
 @media (prefers-reduced-motion: reduce) {
-  .btn.pulse, .row.active .tile.sel, .logo .ch, .logo .spk, .ladder.coach .row.active .tile, .keyboard.coach { animation: none; }
+  .btn.pulse, .row.active .tile.sel, .logo .ch, .logo.hop .l2 .ch, .logo .spk, .host-face.poke svg, .host-face.poke svg .eyes, .ladder.coach .row.active .tile, .keyboard.coach { animation: none; }
 }

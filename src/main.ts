@@ -147,7 +147,7 @@ function goHome(): void {
   setScreens(["home"]);
   if (!homeGreeted) {
     homeGreeted = true;
-    setTimeout(() => host.say(host.isBitmoji ? "Ready to hop?" : "I'm Hopper. Let's hop!", 2600), 400);
+    setTimeout(() => host.say("I'm Hopper. Let's hop!", 2600), 400);
   }
 }
 
@@ -382,6 +382,7 @@ function handleResult(r: StepResult, word: string, viaHint: boolean): void {
       return;
     }
     const left = stepsLeft(word, ladder.puzzle.end);
+    buzz(12);
     sfx.hop(left !== undefined ? 1 - Math.min(1, left / Math.max(1, ladder.puzzle.par)) : 0);
     host.mood("bounce");
     host.say(viaHint ? `Try ${W}!` : cheer(left), 1500, viaHint ? "gold" : "good");
@@ -397,7 +398,7 @@ function handleResult(r: StepResult, word: string, viaHint: boolean): void {
   renderLadder(); // shows the bad draft
   const row = ladderEl.querySelector(".row.active");
   row?.classList.add("bad");
-  if (navigator.vibrate) try { navigator.vibrate(60); } catch { /* ignore */ }
+  buzz(60);
   setTimeout(() => {
     if (!ladder || ladder.solved) return;
     draft = current(ladder);
@@ -431,6 +432,15 @@ function doHint(): void {
   handleResult(h.result, h.word, true);
 }
 
+/** Haptics where the phone supports it (Android; iPhones ignore it). */
+function buzz(pattern: number | number[]): void {
+  try {
+    navigator.vibrate?.(pattern);
+  } catch {
+    /* not supported */
+  }
+}
+
 // ---------- solve ----------
 
 function confetti(): void {
@@ -458,6 +468,7 @@ function onSolved(): void {
   if (!ladder) return;
   busy = true;
   setCalm(false);
+  buzz([30, 60, 40]);
   sfx.solve();
   host.mood("party");
   backdrop.glow = 1;
@@ -710,6 +721,52 @@ if (debugOn) {
   tap("dayNext", () => step(1));
 }
 
+// Logo: HOP hops every ~14 s while the home screen is showing, and on tap. One hop at a time.
+const logo = document.querySelector(".logo") as HTMLElement;
+let logoTimer = 0;
+let logoSafety = 0;
+function logoHop(): void {
+  if (logo.classList.contains("hop")) return; // already hopping: let it finish
+  logo.classList.add("hop");
+  const end = () => {
+    logo.classList.remove("hop");
+    clearTimeout(logoSafety);
+  };
+  logoSafety = window.setTimeout(end, 1700); // in case animationend never fires (reduced motion)
+}
+// the hop ends when the last letter (P) lands
+(logo.querySelector(".l2 .ch:last-of-type") as HTMLElement).addEventListener("animationend", (e) => {
+  if (e.animationName === "logohop") {
+    logo.classList.remove("hop");
+    clearTimeout(logoSafety);
+  }
+});
+function scheduleLogoHop(): void {
+  clearInterval(logoTimer);
+  logoTimer = window.setInterval(() => {
+    if (isOn("home") && !isOn("help") && !document.hidden) logoHop();
+  }, 14000);
+}
+logo.addEventListener("pointerdown", () => {
+  if (logo.classList.contains("hop")) return;
+  unlockAudio();
+  sfx.hop(0.6);
+  buzz(10);
+  logoHop();
+  scheduleLogoHop(); // restart the 14 s wait after a tap
+});
+scheduleLogoHop();
+setTimeout(() => isOn("home") && logoHop(), 1500);
+
+$("hostFace").addEventListener("pointerdown", () => {
+  if (!isOn("home")) return;
+  unlockAudio();
+  if (host.poke()) {
+    sfx.croak();
+    buzz(15);
+  }
+});
+
 const demo = new Demo($("demo"), $("demoLadder"), $("demoKeys"), $("demoFinger"), $("demoCaption"), document.querySelector(".demo-steps") as HTMLElement);
 function openHelp(): void {
   setScreens([isOn("play") ? "play" : "home", "help"]);
@@ -749,10 +806,7 @@ function debugStatus(): void {
   })();
   await Promise.all([saveLoad, ...fonts]);
   if (isOn("home")) renderHome();
-  if (!dev.noface) {
-    const img = await snap.loadBitmoji();
-    if (img) host.setBitmoji(img);
-  }
+  // Bitmoji: placement to be decided (Hopper stays the host either way).
 })();
 
 // dev hooks for the Playwright tests
