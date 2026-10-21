@@ -129,11 +129,47 @@ for (let round = 0; round < 6 && pairs.length < TARGET; round++) {
   }
 }
 
+// ---------- practice pairs ----------
+// A separate pool, never overlapping the daily list (so practice can't spoil a future daily).
+// Par 3..6; the game deals them in a per-player shuffled order, so nothing repeats until the pool
+// is used up. Each word appears at most PRACTICE_WORD_CAP times so the pool stays varied.
+const PRACTICE_TARGET = 2000;
+const PRACTICE_WORD_CAP = 9;
+const dailyKeys = new Set(pairs.flatMap((p) => [p.s + p.e, p.e + p.s]));
+const pcands = [];
+for (const s of answers) {
+  const full = bfs(s);
+  const common = bfs(s, commonOk);
+  for (const e of answers) {
+    if (e <= s) continue; // one direction per pair; the game may flip it
+    const d = full.get(e);
+    if (d === undefined || d < 3 || d > 6 || common.get(e) !== d) continue;
+    if (d >= 4 && [0, 1, 2, 3].some((i) => s[i] === e[i])) continue;
+    if (dailyKeys.has(s + e)) continue;
+    pcands.push([s, e, d]);
+  }
+}
+for (let i = pcands.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [pcands[i], pcands[j]] = [pcands[j], pcands[i]]; }
+const pUse = new Map();
+const practice = [];
+const pPar = { 3: 0, 4: 0, 5: 0, 6: 0 };
+const pCap = { 3: 450, 4: 700, 5: 600, 6: 250 };
+for (const [s0, e0, d] of pcands) {
+  if (practice.length >= PRACTICE_TARGET) break;
+  if (pPar[d] >= pCap[d]) continue;
+  if ((pUse.get(s0) ?? 0) >= PRACTICE_WORD_CAP || (pUse.get(e0) ?? 0) >= PRACTICE_WORD_CAP) continue;
+  const [s, e] = rand() < 0.5 ? [s0, e0] : [e0, s0];
+  practice.push(`${s}${e}${d}`);
+  pPar[d]++;
+  for (const w of [s, e]) pUse.set(w, (pUse.get(w) ?? 0) + 1);
+}
+
 // ---------- write ----------
 const out = {
   words: allowed.join(""),
   tiers: allowed.map((w) => tier.get(w)).join(""),
   daily: pairs.map((p) => `${p.s}${p.e}${p.par}${p.route}`),
+  practice: practice.join(""),
 };
 fs.mkdirSync(path.join(root, "src/generated"), { recursive: true });
 fs.writeFileSync(path.join(root, "src/generated/words.json"), JSON.stringify(out));
@@ -141,4 +177,5 @@ fs.writeFileSync(path.join(root, "src/generated/words.json"), JSON.stringify(out
 const counts = {};
 for (const t of tier.values()) counts[t] = (counts[t] ?? 0) + 1;
 console.log(`allowed ${allowed.length} | tiers ${JSON.stringify(counts)} | daily ${pairs.length} | par ${JSON.stringify(parCount)}`);
+console.log(`practice ${practice.length} (from ${pcands.length} candidates) | par ${JSON.stringify(pPar)}`);
 console.log("first 8 days:", pairs.slice(0, 8).map((p) => `${p.s}->${p.e} (${p.par}: ${p.route})`).join("  "));

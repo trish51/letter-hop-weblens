@@ -11,6 +11,7 @@ const SHOTS = process.argv.includes("--shots");
 const PORT = 4179;
 const BASE = `http://localhost:${PORT}/`;
 const server = spawn("node_modules/.bin/vite", ["preview", "--port", String(PORT), "--strictPort"], { stdio: "pipe" });
+process.on("exit", () => server.kill()); // also on a crash, so the port is free next run
 await new Promise((res, rej) => {
   server.stdout.on("data", (d) => String(d).includes(String(PORT)) && res());
   server.on("exit", rej);
@@ -38,7 +39,7 @@ const shot = async (name) => SHOTS && page.screenshot({ path: `docs/screens/${na
 const wait = (ms) => page.waitForTimeout(ms);
 
 await page.goto(BASE + "?fresh&noface");
-await page.waitForFunction(() => document.querySelector("#cardStatus")?.textContent?.trim().length > 2);
+await page.waitForFunction(() => window.__lh?.ready === true);
 await wait(900);
 
 // ---- safe area: logo and PLAY outside the carousel overlay ----
@@ -64,13 +65,14 @@ await page.locator("#playBtn").click({ force: true });
 await wait(500);
 // first daily shows How to play
 ok(await page.locator("#help").isVisible(), "how-to-play shows on the first daily");
+await wait(1500);
 await shot("02-how-to-play");
 await page.locator("#helpClose").click({ force: true });
 await wait(400);
 await shot("03-play-start");
 
-const tapTile = (col) => page.locator(`.row.active .tile[data-col="${col}"]`).dispatchEvent("pointerdown");
-const tapKey = (k) => page.locator(`.key[data-k="${k}"]`).dispatchEvent("pointerdown");
+const tapTile = (col) => page.locator(`#ladder .row.active .tile[data-col="${col}"]`).dispatchEvent("pointerdown");
+const tapKey = (k) => page.locator(`#keyboard .key[data-k="${k}"]`).dispatchEvent("pointerdown");
 async function hop(from, to) {
   const col = [...from].findIndex((c, i) => c !== to[i]);
   await tapTile(col);
@@ -97,8 +99,8 @@ await tapTile(0);
 await wait(120);
 await tapKey(bad[0]);
 await wait(150);
-ok(await page.locator(".row.active.bad").count() === 1, `invalid word ${bad} shakes`);
-ok((await page.locator("#bubble").textContent()).includes("Not a word"), "invalid word bubble");
+ok(await page.locator("#ladder .row.active.bad").count() === 1, `invalid word ${bad} shakes`);
+ok((await page.locator("#bubble").textContent()).includes("isn't a word"), "invalid word bubble");
 await shot("04-invalid");
 await wait(600);
 ok((await ladder()).steps.length === 0, "invalid word not added");
@@ -156,9 +158,22 @@ ok((await page.locator("#doneStatus").textContent()).includes(String(save.total)
 // ---- home shows solved state ----
 await page.locator("#doneHome").click({ force: true });
 await wait(500);
-ok((await page.locator("#playBtn").textContent()).includes("result"), "home: daily marked solved");
+ok((await page.locator("#playSub").textContent()).includes("Completed") && await page.locator("#playSub").isVisible(), "home: daily marked Completed");
 ok((await page.locator("#footPoints").textContent()) === String(save.total), "home: Ladder Points total");
 await shot("08-home-solved");
+
+// ---- already-solved daily: ladder first, then the results card ----
+await page.locator("#playBtn").click({ force: true });
+await wait(300);
+ok(await page.locator("#ladder.solved").isVisible() && !(await page.locator("#done").isVisible()), "solved daily reopens on the finished ladder");
+await wait(900);
+ok(await page.locator("#done").isVisible(), "then the results card slides up");
+await page.locator("#doneClose").click({ force: true });
+await wait(300);
+ok(await page.locator("#resultsBtn").isVisible(), "closing results leaves a Results button");
+await shot("08b-solved-review");
+await page.locator("#backBtn").click({ force: true });
+await wait(400);
 
 // ---- practice ----
 await page.locator("#practiceBtn").click({ force: true });
@@ -171,11 +186,15 @@ await wait(1600);
 ok(await page.locator("#done").isVisible(), "practice solved panel");
 const save2 = await page.evaluate(() => window.__lh.save);
 ok(save2.total === save.total && save2.practiceSolved === 1, "practice does not change Ladder Points");
+ok(save2.practice.pos === 1, "practice deal position saved");
+ok((await page.locator("#donePrimary").textContent()).includes("Next word"), "practice results: Next word");
 await shot("09-practice-solved");
 
 // ---- pause on visibilitychange ----
 await page.locator("#donePrimary").click({ force: true }); // next practice
 await wait(500);
+const pr2 = await page.evaluate(() => window.__lh.ladder.puzzle);
+ok(pr2.start + pr2.end !== pr.start + pr.end, `next practice is a new pair (${pr2.start}->${pr2.end})`);
 await page.evaluate(() => {
   Object.defineProperty(document, "hidden", { value: true, configurable: true });
   Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true });

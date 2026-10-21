@@ -20,19 +20,19 @@
         <button id="helpBtn" class="icon-btn" aria-label="How to play">?</button>
         <button id="muteBtn" class="icon-btn" aria-label="Sound on or off"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path class="wave" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg></button>
       </div>
-      <h1 class="logo"><span class="l1">LETTER</span><span class="l2">HOP</span></h1>
+      <h1 class="logo" aria-label="Letter Hop">
+        <span class="l1" aria-hidden="true"><i class="ch" style="--k:0">L</i><i class="ch" style="--k:1">E</i><i class="ch" style="--k:2">T</i><i class="ch" style="--k:3">T</i><i class="ch" style="--k:4">E</i><i class="ch" style="--k:5">R</i></span>
+        <span class="l2" aria-hidden="true"><i class="ch" style="--k:0">H</i><i class="ch" style="--k:1">O</i><i class="ch" style="--k:2">P</i><b class="spk s1"></b><b class="spk s2"></b><b class="spk s3"></b></span>
+      </h1>
       <div id="homeHost" class="home-host"></div>
-      <div class="daily-card" id="dailyCard">
-        <div class="card-top"><span id="cardNum">Daily</span><span id="cardPar">par –</span></div>
-        <div class="card-pair">
-          <div id="cardStart" class="mini-word"></div>
-          <div class="arrow" aria-hidden="true">▶</div>
-          <div id="cardEnd" class="mini-word end"></div>
-        </div>
-        <div id="cardStatus" class="card-status">&nbsp;</div>
-      </div>
       <div class="home-actions">
-        <button id="playBtn" class="btn big pulse">Play</button>
+        <!-- DEBUG builds only: step between dailies -->
+        <div id="devDay" class="dev-day hidden">
+          <button id="dayPrev" class="icon-btn" aria-label="Previous puzzle">◀</button>
+          <span id="dayLabel">#1</span>
+          <button id="dayNext" class="icon-btn" aria-label="Next puzzle">▶</button>
+        </div>
+        <button id="playBtn" class="btn big stack pulse"><span id="playMain">Daily</span><span id="playSub" class="btn-sub hidden">Completed ✓</span></button>
         <div class="btn-row">
           <button id="practiceBtn" class="btn small alt">Practice</button>
           <button id="homeBoardBtn" class="btn small alt">Leaderboard</button>
@@ -57,11 +57,11 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11 12 4l8.5 7M6 9.5V19a1 1 0 0 0 1 1h3.5v-5h3v5H17a1 1 0 0 0 1-1V9.5" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </button>
         <div class="play-title"><div class="play-title-pill">
-          <div id="playMode" class="play-mode">Daily #1</div>
+          <div id="playMode" class="play-mode">Today's puzzle</div>
           <div id="playClock" class="play-clock">0:00</div>
         </div></div>
         <div class="step-box">
-          <div class="step-label">STEPS</div>
+          <div class="step-label">HOPS</div>
           <div class="step-val"><b id="stepCount">0</b><span>/<i id="parCount">5</i></span></div>
         </div>
       </div>
@@ -72,6 +72,7 @@
       <div class="play-actions">
         <button id="undoBtn" class="btn small alt">↶ Undo</button>
         <button id="hintBtn" class="btn small sun">Hint <span class="cost">−15</span></button>
+        <button id="resultsBtn" class="btn small hidden">Results</button>
       </div>
       <div id="keyboard" class="keyboard" aria-label="Keyboard"></div>
     </section>
@@ -79,45 +80,41 @@
     <!-- SOLVED -->
     <section id="done" class="screen dim hidden">
       <div class="panel done">
-        <div id="doneTag" class="tag">DAILY #1</div>
+        <button id="doneClose" class="close-x" aria-label="Close and look at your ladder">✕</button>
         <div id="doneTitle" class="done-title">Par!</div>
-        <div id="doneLine" class="done-line"></div>
-        <div id="breakdown" class="breakdown"></div>
-        <div id="doneTotal" class="done-total">
-          <div class="label">LADDER POINTS</div>
-          <div id="donePoints" class="points">0</div>
-          <div id="doneStreak" class="done-streak"></div>
+        <div class="chips">
+          <span id="chipHops" class="chip"></span>
+          <span id="chipTime" class="chip"></span>
+          <span id="chipStreak" class="chip streak"></span>
         </div>
-        <div id="doneRoute" class="route"></div>
+        <div id="donePointsWrap" class="points-wrap">
+          <div id="donePoints" class="points">+0</div>
+          <div id="doneTotal" class="total-line"></div>
+        </div>
+        <div id="donePath" class="path"></div>
+        <button id="shortBtn" class="link-btn hidden">See shortest path ▾</button>
+        <div id="shortPath" class="path short hidden"></div>
         <div id="doneStatus" class="status-line hidden"></div>
-        <div id="doneNext" class="next-line"></div>
-        <button id="donePrimary" class="btn">Leaderboard</button>
+        <div id="doneNext" class="next-line">Next puzzle in <b id="nextClock">--:--:--</b></div>
         <div class="btn-row">
-          <button id="doneSecondary" class="btn small alt">Practice</button>
-          <button id="doneHome" class="btn small alt">Home</button>
+          <button id="donePrimary" class="btn">Leaderboard</button>
+          <button id="doneHome" class="btn alt">Home</button>
         </div>
       </div>
     </section>
 
-    <!-- HOW TO PLAY -->
+    <!-- HOW TO PLAY: an animated demo, three short captions -->
     <section id="help" class="screen dim hidden">
       <div class="panel help">
         <div class="tag">HOW TO PLAY</div>
-        <div class="help-demo" aria-hidden="true">
-          <div class="mini-word" data-w="cold"></div>
-          <div class="mini-word" data-w="cord" data-hi="2"></div>
-          <div class="mini-word" data-w="card" data-hi="1"></div>
-          <div class="mini-word" data-w="ward" data-hi="0"></div>
-          <div class="mini-word end" data-w="warm" data-hi="3"></div>
+        <div id="demo" class="demo" aria-hidden="true">
+          <div id="demoLadder" class="ladder demo-ladder"></div>
+          <div id="demoKeys" class="demo-keys"></div>
+          <div id="demoFinger" class="finger"></div>
         </div>
-        <ul class="help-list">
-          <li>Hop from the <b class="c-start">START</b> word to the <b class="c-end">END</b> word.</li>
-          <li><b>Tap a letter</b> on your word, then a key to swap it. Every hop must be a real 4-letter word.</li>
-          <li>Finish in as few hops as you can. <b>Par</b> is the shortest ladder there is.</li>
-          <li><b>100 points</b> at par, −10 for each hop over par, −15 for a hint, plus a bonus for speed.</li>
-          <li>Your daily scores add up to your <b class="c-end">Ladder Points</b> on the leaderboard. A new puzzle every day at midnight UTC.</li>
-          <li><b>Practice</b> as much as you like: it doesn't count.</li>
-        </ul>
+        <div class="demo-steps" aria-hidden="true"><i></i><i></i><i></i></div>
+        <div id="demoCaption" class="demo-caption" aria-live="polite">Tap a letter to change it</div>
+        <p class="help-sub">Every hop must be a real word.<br />Fewer hops = more points.</p>
         <button id="helpClose" class="btn">Got it!</button>
       </div>
     </section>
@@ -126,7 +123,7 @@
     <section id="pause" class="screen dim hidden">
       <div class="panel">
         <div class="tag">PAUSED</div>
-        <p class="pause-note">The clock stopped while you were away.</p>
+        <p class="pause-note">Your clock is stopped.</p>
         <button id="resumeBtn" class="btn">Resume</button>
       </div>
     </section>

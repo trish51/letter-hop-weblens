@@ -103,19 +103,43 @@ const common = (w: string) => {
   return t === "a" || t === "c";
 };
 
-/** A random practice puzzle (par 3..6), built the same way as the daily ones. */
-export function practicePuzzle(rand: () => number = Math.random): Puzzle {
-  for (let tries = 0; tries < 200; tries++) {
-    const start = answers[Math.floor(rand() * answers.length)];
-    const full = distances(start);
-    const viaCommon = distances(start, common);
-    const want = 3 + Math.floor(rand() * 4); // 3..6
-    const cands = answers.filter((e) => full.get(e) === want && viaCommon.get(e) === want && (want < 4 || diff(start, e) === 4));
-    if (!cands.length) continue;
-    const end = cands[Math.floor(rand() * cands.length)];
-    return { start, end, par: want, route: routeBetween(start, end), number: 0 };
+// ---------- practice ----------
+// A pool of practice pairs separate from the dailies (scripts/build_words.mjs). Each player gets
+// their own shuffled order (from a saved seed) and a saved position in it, so no pair repeats until
+// the whole pool has been played; then a new seed starts a fresh order.
+
+export const PRACTICE_COUNT = data.practice.length / 9;
+
+function practiceRaw(i: number): Puzzle {
+  const raw = data.practice.slice(i * 9, i * 9 + 9);
+  const start = raw.slice(0, 4);
+  const end = raw.slice(4, 8);
+  return { start, end, par: Number(raw[8]), route: routeBetween(start, end), number: 0 };
+}
+
+/** The pair at position `pos` of the order shuffled by `seed`. */
+export function practiceAt(seed: number, pos: number): Puzzle {
+  return practiceRaw(shuffledIndex(seed, pos % PRACTICE_COUNT));
+}
+
+/** Position `pos` of a seeded Fisher-Yates shuffle of 0..PRACTICE_COUNT-1 (cached per seed). */
+let orderSeed = -1;
+let order: Uint16Array | null = null;
+function shuffledIndex(seed: number, pos: number): number {
+  if (!order || orderSeed !== seed) {
+    order = new Uint16Array(PRACTICE_COUNT);
+    for (let i = 0; i < PRACTICE_COUNT; i++) order[i] = i;
+    let s = seed >>> 0 || 1;
+    const r = () => ((s = (Math.imul(s, 1103515245) + 12345) >>> 0) / 2 ** 32);
+    for (let i = PRACTICE_COUNT - 1; i > 0; i--) {
+      const j = Math.floor(r() * (i + 1));
+      const t = order[i];
+      order[i] = order[j];
+      order[j] = t;
+    }
+    orderSeed = seed;
   }
-  return { ...dailyPuzzle(), number: 0 }; // never expected
+  return order[pos];
 }
 
 function routeBetween(start: string, end: string): string[] {

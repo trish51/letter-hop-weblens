@@ -6,7 +6,7 @@
 //                  (errors and Snapchat's replies) on screen.
 // Any build can also be switched into debug from the URL with ?debug (desktop testing).
 export const DEBUG = false;
-export const BUILD = 1;
+export const BUILD = 2;
 
 const params = new URLSearchParams(location.search);
 export const debugOn = DEBUG || params.has("debug");

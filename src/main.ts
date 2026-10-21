@@ -9,8 +9,9 @@ import "@fontsource/nunito/latin-900.css";
 import "./style.css";
 import { Backdrop } from "./bg";
 import { Host, cheer } from "./host";
-import { dailyPuzzle, practicePuzzle, utcDay, msToNextDay, EPOCH_DAY, stepsLeft, WORD_COUNT, isWord, hintFrom } from "./words";
-import { Ladder, newLadder, current, tryStep, undo, useHint, score, ScoreBreakdown, StepResult } from "./game";
+import { dailyPuzzle, practiceAt, PRACTICE_COUNT, utcDay, msToNextDay, EPOCH_DAY, stepsLeft, WORD_COUNT, isWord, hintFrom } from "./words";
+import { Demo } from "./demo";
+import { Ladder, newLadder, current, tryStep, undo, useHint, score, StepResult } from "./game";
 import * as snap from "./snap";
 import { unlockAudio, suspendAudio, resumeAudio, setMuted, isMuted, sfx } from "./audio";
 
@@ -31,13 +32,19 @@ interface Save {
   history: HistoryEntry[]; // newest last, capped
   daily?: DailyState; // today's puzzle, in progress or solved
   practiceSolved: number;
-  settings: { muted: boolean; seenHelp: boolean };
+  /** Practice deal: position in this player's shuffled order of the practice pool. */
+  practice: { seed: number; pos: number };
+  settings: { muted: boolean; seenHelp: boolean; coached: boolean };
 }
 const HISTORY_CAP = 120;
 const fresh = (): Save => ({
   v: 1, total: 0, streak: 0, bestStreak: 0, lastSolved: -1, history: [], practiceSolved: 0,
-  settings: { muted: false, seenHelp: false },
+  practice: { seed: newSeed(), pos: 0 },
+  settings: { muted: false, seenHelp: false, coached: false },
 });
+function newSeed(): number {
+  return (Math.floor(Math.random() * 2 ** 31) ^ Date.now()) >>> 0 || 1;
+}
 let save: Save = fresh();
 let saveReady = false;
 let saveLoad: Promise<void> | null = null;
@@ -47,7 +54,9 @@ function persist(): void {
   void snap.writeSave(save).then(() => debugStatus());
 }
 
-const today = (): number => (dev.day !== undefined ? EPOCH_DAY + dev.day - 1 : utcDay());
+// DEBUG builds can step between dailies (◀ ▶ on the home screen, or ?day=N). Release: always today.
+let devDay: number | null = debugOn && dev.day !== undefined ? dev.day : null;
+const today = (): number => (devDay !== null ? EPOCH_DAY + devDay - 1 : utcDay());
 /** The streak as it stands today: it only survives if yesterday (or today) was solved. */
 const liveStreak = (): number => (save.lastSolved >= today() - 1 ? save.streak : 0);
 
@@ -90,10 +99,6 @@ function tap(id: string, fn: () => void): void {
   });
 }
 
-function miniWord(el: HTMLElement, w: string, hi = -1): void {
-  el.innerHTML = [...w].map((c, i) => `<i${i === hi ? ' class="hi"' : ""}>${c.toUpperCase()}</i>`).join("");
-}
-
 const fmtClock = (ms: number) => {
   const s = Math.floor(ms / 1000);
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
@@ -116,34 +121,27 @@ function placeHost(where: "home" | "play"): void {
 // ---------- home ----------
 
 function renderHome(): void {
-  const p = dailyPuzzle(today());
-  $("cardNum").textContent = `Daily #${p.number}`;
-  $("cardPar").textContent = `par ${p.par}`;
-  miniWord($("cardStart"), p.start);
-  miniWord($("cardEnd"), p.end);
   const d = save.daily?.d === today() ? save.daily : undefined;
   const play = $<HTMLButtonElement>("playBtn");
-  if (!saveReady) {
-    $("cardStatus").innerHTML = "&nbsp;";
-    play.textContent = "Play";
-  } else if (d?.solved) {
-    $("cardStatus").innerHTML = `<span class="good">Solved!</span> · <b>+${d.pts ?? 0}</b> · next in <b id="cardNext">${fmtCountdown(msToNextDay())}</b>`;
-    play.textContent = "Today's result";
-  } else if (d && d.steps.length) {
-    $("cardStatus").innerHTML = `In progress · ${d.steps.length} hop${d.steps.length === 1 ? "" : "s"}`;
-    play.textContent = "Continue";
-  } else {
-    $("cardStatus").innerHTML = "Hop from one word to the other!";
-    play.textContent = "Play";
-  }
+  const sub = $("playSub");
+  if (saveReady && d?.solved) sub.textContent = "Completed ✓";
+  else if (saveReady && d && d.steps.length) sub.textContent = "In progress";
+  sub.classList.toggle("hidden", !(saveReady && d && (d.solved || d.steps.length)));
+  play.classList.toggle("done", !!d?.solved);
   play.classList.toggle("pulse", !d?.solved);
   $("footPoints").textContent = pts(save.total);
   $("footStreak").textContent = String(liveStreak());
+  if (debugOn) {
+    const n = today() - EPOCH_DAY + 1;
+    const date = new Date(today() * 86_400_000).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+    $("dayLabel").textContent = `#${n} · ${date}${devDay === null ? " (today)" : ""}`;
+  }
 }
 
 let homeGreeted = false;
 function goHome(): void {
   ladder = null;
+  setCalm(false);
   placeHost("home");
   renderHome();
   setScreens(["home"]);
@@ -169,7 +167,6 @@ async function ensureSave(): Promise<void> {
 async function startDaily(): Promise<void> {
   const btn = $<HTMLButtonElement>("playBtn");
   if (!saveReady) {
-    btn.textContent = "Loading…";
     btn.disabled = true;
     await ensureSave();
     btn.disabled = false;
@@ -182,9 +179,9 @@ async function startDaily(): Promise<void> {
     l.hints = d.hints;
     l.elapsedMs = d.ms;
     l.solved = true;
-    ladder = l;
-    mode = "daily";
-    showDone(false);
+    // Already solved: show the finished ladder, then slide the results up.
+    begin(l, "daily");
+    setTimeout(() => ladder === l && isOn("play") && showDone(false), 600);
     return;
   }
   const l = newLadder(p);
@@ -197,12 +194,17 @@ async function startDaily(): Promise<void> {
   if (!save.settings.seenHelp) {
     save.settings.seenHelp = true;
     persist();
-    setScreens(["play", "help"]);
+    openHelp();
   }
 }
 
 function startPractice(): void {
-  begin(newLadder(practicePuzzle()), "practice");
+  // Deal the next pair in this player's order; a fresh shuffle once the whole pool has been played.
+  if (save.practice.pos >= PRACTICE_COUNT) save.practice = { seed: newSeed(), pos: 0 };
+  const p = practiceAt(save.practice.seed, save.practice.pos);
+  save.practice.pos++;
+  persist();
+  begin(newLadder(p), "practice");
 }
 
 function begin(l: Ladder, m: "daily" | "practice"): void {
@@ -212,13 +214,33 @@ function begin(l: Ladder, m: "daily" | "practice"): void {
   draft = current(l);
   busy = false;
   paused = false;
-  $("playMode").textContent = m === "daily" ? `Daily #${l.puzzle.number}` : "Practice";
+  $("playMode").textContent = m === "daily" ? "Today's puzzle" + (debugOn ? ` #${l.puzzle.number}` : "") : "Practice";
   $("parCount").textContent = String(l.puzzle.par);
   placeHost("play");
   setScreens(["play"]);
+  setCalm(true);
   renderLadder();
   renderKeys();
-  setTimeout(() => host.say(`${l.puzzle.start.toUpperCase()} to ${l.puzzle.end.toUpperCase()}!`, 2000), 250);
+  if (l.solved) return;
+  if (!save.settings.coached) coach(true);
+  else setTimeout(() => host.say(`${l.puzzle.start.toUpperCase()} → ${l.puzzle.end.toUpperCase()}`, 1800), 250);
+}
+
+/** While playing, the pond goes soft and still so the ladder stands out. */
+function setCalm(on: boolean): void {
+  document.body.classList.toggle("calm", on);
+  backdrop.setRunning(!on && !document.hidden);
+}
+
+/** First-time coaching: wiggle the word's letters until the player taps one, then point at the keys. */
+let coaching = false;
+function coach(on: boolean): void {
+  coaching = on;
+  ladderEl.classList.toggle("coach", on && sel < 0);
+  $("keyboard").classList.toggle("coach", on && sel >= 0);
+  if (!on) return;
+  if (sel < 0) host.say("Tap a letter to change it", 0, "gold");
+  else host.say("Now pick its new letter", 0, "gold");
 }
 
 function saveDailyProgress(): void {
@@ -235,7 +257,7 @@ const wrapEl = $("ladderWrap");
 function sizeTiles(): void {
   // 4 tiles across, with room for the START/END labels on the left
   const w = Math.min(window.innerWidth, 480);
-  const t = Math.max(38, Math.min(58, Math.floor((w - 24 - 70) / 4.4)));
+  const t = Math.max(44, Math.min(68, Math.floor((w - 24 - 40) / 4.4)));
   document.documentElement.style.setProperty("--t", t + "px");
 }
 
@@ -266,12 +288,12 @@ function renderLadder(): void {
   steps.forEach((w, i) => {
     const isEnd = ladder!.solved && i === steps.length - 1;
     const fresh = i === steps.length - 1 && steps.length > lastRows ? " step" : "";
-    html += `<div class="connector"></div>` + rowHtml(w, (isEnd ? "end" : "") + fresh, isEnd ? "END" : String(i + 1), changedIndex(prev, w), end, (i + 1) * 4);
+    html += `<div class="connector"></div>` + rowHtml(w, (isEnd ? "end" : "") + fresh, isEnd ? "GOAL" : String(i + 1), changedIndex(prev, w), end, (i + 1) * 4);
     prev = w;
   });
   if (!ladder.solved) {
     html += `<div class="connector"></div>` + rowHtml(draft, "active", "", changedIndex(current(ladder), draft), end, 0);
-    html += `<div class="connector"></div>` + rowHtml(end, "end", "END", -1, "", 0);
+    html += `<div class="connector"></div>` + rowHtml(end, "end", "GOAL", -1, "", 0);
   }
   lastRows = steps.length;
   ladderEl.innerHTML = html;
@@ -280,7 +302,7 @@ function renderLadder(): void {
   // keep the active row in view
   const active = ladderEl.querySelector(".row.active") as HTMLElement | null;
   if (active) {
-    const top = active.offsetTop - wrapEl.clientHeight / 2 + active.offsetHeight;
+    const top = active.offsetTop - wrapEl.clientHeight / 2 + active.offsetHeight / 2;
     wrapEl.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
   }
   // HUD
@@ -290,6 +312,10 @@ function renderLadder(): void {
   sc.classList.toggle("over", n > p.par);
   $<HTMLButtonElement>("undoBtn").disabled = n === 0 || ladder.solved;
   $<HTMLButtonElement>("hintBtn").disabled = ladder.solved;
+  $("undoBtn").classList.toggle("hidden", ladder.solved);
+  $("hintBtn").classList.toggle("hidden", ladder.solved);
+  $("resultsBtn").classList.toggle("hidden", !ladder.solved);
+  $("keyboard").classList.toggle("hidden", ladder.solved);
   $("keyboard").classList.toggle("idle", sel < 0);
 }
 
@@ -300,6 +326,7 @@ function selectCol(i: number): void {
   draft = current(ladder); // a fresh selection starts from the last word
   sfx.select();
   renderLadder();
+  if (coaching) coach(true);
 }
 
 ladderEl.addEventListener("pointerdown", (e) => {
@@ -318,13 +345,13 @@ function typeLetter(ch: string): void {
     row?.classList.remove("prompt");
     void (row as HTMLElement | null)?.offsetWidth;
     row?.classList.add("prompt");
-    host.say("Tap a letter to swap first!", 1600);
+    host.say("Tap a letter first", 1600);
     sfx.key();
     return;
   }
   const cur = current(ladder);
   if (cur[sel] === ch) {
-    host.say(`That's already ${ch.toUpperCase()}!`, 1300);
+    host.say(`It's already ${ch.toUpperCase()}`, 1300);
     sfx.key();
     return;
   }
@@ -344,6 +371,11 @@ function handleResult(r: StepResult, word: string, viaHint: boolean): void {
   if (r === "ok" || r === "solved") {
     sel = -1;
     draft = current(ladder);
+    if (coaching) {
+      coach(false);
+      save.settings.coached = true;
+      persist();
+    }
     if (r === "solved") {
       renderLadder();
       onSolved();
@@ -360,7 +392,7 @@ function handleResult(r: StepResult, word: string, viaHint: boolean): void {
   // invalid
   sfx.bad();
   host.mood("shake");
-  const msg = r === "notword" ? `${W}? Not a word!` : r === "repeat" ? `${W} is already on your ladder` : "Change one letter";
+  const msg = r === "notword" ? `${W} isn't a word` : r === "repeat" ? `Already used ${W}` : "Change one letter";
   host.say(msg, 1800, "bad");
   renderLadder(); // shows the bad draft
   const row = ladderEl.querySelector(".row.active");
@@ -381,6 +413,7 @@ function doUndo(): void {
   draft = current(ladder);
   sfx.undo();
   host.say(`Back to ${draft.toUpperCase()}`, 1200);
+  if (coaching) coach(true);
   renderLadder();
   saveDailyProgress();
 }
@@ -391,7 +424,7 @@ function doHint(): void {
   if (!h) {
     sfx.bad();
     host.mood("shake");
-    host.say("No way on from here. Undo!", 2000, "bad");
+    host.say("Stuck! Try Undo", 2000, "bad");
     return;
   }
   sfx.hint();
@@ -424,13 +457,14 @@ let lastSubmit: snap.SubmitResult | null = null;
 function onSolved(): void {
   if (!ladder) return;
   busy = true;
+  setCalm(false);
   sfx.solve();
   host.mood("party");
   backdrop.glow = 1;
   confetti();
   const s = score(ladder);
   const atPar = ladder.steps.length <= ladder.puzzle.par;
-  host.say(atPar ? (ladder.hints ? "Made it!" : "PAR! Amazing!") : "You made it!", 2600, "gold");
+  host.say(atPar ? "Par! Amazing!" : "You made it!", 2600, "gold");
 
   if (mode === "daily") {
     const d = today();
@@ -457,15 +491,7 @@ function onSolved(): void {
   setTimeout(() => showDone(true), 1300);
 }
 
-function breakdownHtml(s: ScoreBreakdown, hints: number): string {
-  const row = (a: string, b: string, cls = "") => `<div class="${cls}"><span>${a}</span><span>${b}</span></div>`;
-  let h = row("Base", "100");
-  if (s.overPar) h += row(`${s.extraSteps} over par`, `−${s.overPar}`, "neg");
-  if (hints) h += row(`${hints} hint${hints > 1 ? "s" : ""}`, `−${s.hints}`, "neg");
-  if (s.timeBonus) h += row("Speed bonus", `+${s.timeBonus}`, "pos");
-  h += row("SCORE", `+${s.total}`, "sum");
-  return h;
-}
+const pathHtml = (words: string[]) => words.map((w) => `<b>${w.toUpperCase()}</b>`).join("<i>›</i>");
 
 function showDone(animate: boolean): void {
   if (!ladder) return;
@@ -473,48 +499,48 @@ function showDone(animate: boolean): void {
   const s = score(l);
   const n = l.steps.length;
   const p = l.puzzle;
-  $("doneTag").textContent = mode === "daily" ? `DAILY #${p.number} SOLVED` : "PRACTICE SOLVED";
-  $("doneTitle").textContent = n <= p.par ? (l.hints ? "Par!" : "Perfect!") : n === p.par + 1 ? "So close!" : "Solved!";
-  $("doneLine").innerHTML = `<b>${n}</b> hops · par <b>${p.par}</b> · <b>${fmtClock(l.elapsedMs)}</b>`;
-  $("breakdown").innerHTML = breakdownHtml(s, l.hints);
-  const route = [p.start, ...p.route, p.end].map((w) => `<b>${w.toUpperCase()}</b>`).join(" → ");
-  $("doneRoute").innerHTML = n > p.par ? `A par route: ${route}` : "";
   const daily = mode === "daily";
-  $("doneTotal").classList.toggle("hidden", !daily);
-  $("doneNext").classList.toggle("hidden", !daily);
+  $("doneTitle").textContent = n <= p.par ? "Par!" : n === p.par + 1 ? "So close!" : "Solved!";
+  $("chipHops").innerHTML = `<b>${n}</b> hops · par ${p.par}`;
+  $("chipTime").innerHTML = `⏱ <b>${fmtClock(l.elapsedMs)}</b>`;
+  const streak = liveStreak();
+  $("chipStreak").innerHTML = `🔥 <b>${streak}</b>`;
+  $("chipStreak").classList.toggle("hidden", !daily);
+  $("donePointsWrap").classList.toggle("hidden", !daily);
   if (daily) {
-    const streak = liveStreak();
-    $("doneStreak").textContent = `🔥 ${streak} day streak${save.bestStreak > streak ? ` · best ${save.bestStreak}` : ""}`;
-    countUp($("donePoints"), animate ? save.total - s.total : save.total, save.total);
-    $("doneNext").innerHTML = `Next puzzle in <b id="nextClock">${fmtCountdown(msToNextDay())}</b>`;
-    $("donePrimary").textContent = "Leaderboard";
-    $("doneSecondary").textContent = "Practice";
-    if (lastSubmit) boardStatus(lastSubmit, "doneStatus");
-    else $("doneStatus").classList.add("hidden");
-  } else {
-    $("donePrimary").textContent = "Next puzzle ▶";
-    $("doneSecondary").textContent = "Daily";
-    $("doneStatus").classList.add("hidden");
+    countUp($("donePoints"), animate ? 0 : s.total, s.total, "+");
+    $("doneTotal").textContent = `${pts(save.total)} Ladder Points`;
   }
+  $("donePath").innerHTML = pathHtml([p.start, ...l.steps]);
+  const over = n > p.par;
+  $("shortBtn").classList.toggle("hidden", !over);
+  $("shortBtn").textContent = "See shortest path ▾";
+  $("shortPath").classList.add("hidden");
+  $("shortPath").innerHTML = pathHtml([p.start, ...p.route, p.end]);
+  $("doneNext").classList.toggle("hidden", !daily);
+  $("nextClock").textContent = fmtCountdown(msToNextDay());
+  $("donePrimary").textContent = daily ? "Leaderboard" : "Next word";
+  if (daily && lastSubmit) boardStatus(lastSubmit, "doneStatus");
+  else $("doneStatus").classList.add("hidden");
   busy = false;
   setScreens(["play", "done"]);
 }
 
-function countUp(el: HTMLElement, from: number, to: number): void {
+function countUp(el: HTMLElement, from: number, to: number, prefix = ""): void {
   const t0 = performance.now();
   const dur = Math.min(1200, 300 + (to - from) * 6);
   let lastTick = 0;
   const step = (t: number) => {
     const f = Math.min(1, (t - t0) / dur);
     const v = Math.round(from + (to - from) * (1 - (1 - f) ** 3));
-    el.textContent = pts(v);
+    el.textContent = prefix + pts(v);
     if (t - lastTick > 60 && f < 1) {
       sfx.tick();
       lastTick = t;
     }
     if (f < 1) requestAnimationFrame(step);
   };
-  if (to === from) el.textContent = pts(to);
+  if (to === from) el.textContent = prefix + pts(to);
   else requestAnimationFrame(step);
 }
 
@@ -569,7 +595,7 @@ function buildKeyboard(): void {
 }
 function renderKeys(): void {
   const end = ladder?.puzzle.end ?? "";
-  document.querySelectorAll<HTMLElement>(".key").forEach((k) => k.classList.toggle("inend", end.includes(k.dataset.k!)));
+  document.querySelectorAll<HTMLElement>("#keyboard .key").forEach((k) => k.classList.toggle("inend", end.includes(k.dataset.k!)));
 }
 
 // desktop keyboard: 1-4 / arrows pick a tile, letters swap it, backspace = undo
@@ -604,10 +630,8 @@ function frame(t: number): void {
     const left = fmtCountdown(msToNextDay());
     const a = document.getElementById("nextClock");
     if (a) a.textContent = left;
-    const b = document.getElementById("cardNext");
-    if (b) b.textContent = left;
     // a new UTC day while the Lens is open
-    if (dev.day === undefined && saveReady && save.daily && save.daily.d < today() && isOn("home") && !isOn("help")) renderHome();
+    if (devDay === null && saveReady && save.daily && save.daily.d < today() && isOn("home") && !isOn("help")) renderHome();
     if (playing && sec % 10 === 0) saveDailyProgress(); // keep the clock in the save
   }
 }
@@ -627,7 +651,7 @@ document.addEventListener("visibilitychange", () => {
     backdrop.setRunning(false);
   } else {
     resumeAudio();
-    backdrop.setRunning(true);
+    backdrop.setRunning(!document.body.classList.contains("calm"));
     lastT = performance.now();
     if (isOn("home")) renderHome();
   }
@@ -641,8 +665,11 @@ window.addEventListener("contextmenu", (e) => e.preventDefault());
 tap("playBtn", () => void startDaily());
 tap("practiceBtn", startPractice);
 tap("homeBoardBtn", () => void openLeaderboard("homeStatus"));
-tap("helpBtn", () => setScreens(["home", "help"]));
-tap("helpClose", () => setScreens(isOn("play") ? ["play"] : ["home"]));
+tap("helpBtn", () => openHelp());
+tap("helpClose", () => {
+  demo.stop();
+  setScreens(isOn("play") ? ["play"] : ["home"]);
+});
 tap("muteBtn", () => {
   setMuted(!isMuted());
   save.settings.muted = isMuted();
@@ -663,14 +690,32 @@ tap("donePrimary", () => {
   if (mode === "daily") void openLeaderboard("doneStatus");
   else startPractice();
 });
-tap("doneSecondary", () => {
-  if (mode === "daily") startPractice();
-  else void startDaily();
-});
 tap("doneHome", goHome);
+tap("doneClose", () => {
+  setScreens(["play"]);
+  setCalm(true);
+});
+tap("resultsBtn", () => showDone(false));
+tap("shortBtn", () => {
+  const hidden = $("shortPath").classList.toggle("hidden");
+  $("shortBtn").textContent = hidden ? "See shortest path ▾" : "Hide shortest path ▴";
+});
+if (debugOn) {
+  $("devDay").classList.remove("hidden");
+  const step = (k: number) => {
+    devDay = Math.max(1, today() - EPOCH_DAY + 1 + k);
+    renderHome();
+  };
+  tap("dayPrev", () => step(-1));
+  tap("dayNext", () => step(1));
+}
 
-// help demo ladder
-document.querySelectorAll<HTMLElement>(".help-demo .mini-word").forEach((el) => miniWord(el, el.dataset.w!, el.dataset.hi ? Number(el.dataset.hi) : -1));
+const demo = new Demo($("demo"), $("demoLadder"), $("demoKeys"), $("demoFinger"), $("demoCaption"), document.querySelector(".demo-steps") as HTMLElement);
+function openHelp(): void {
+  setScreens([isOn("play") ? "play" : "home", "help"]);
+  requestAnimationFrame(() => demo.start());
+}
+
 
 function debugStatus(): void {
   if (!debugOn) return;
@@ -692,7 +737,10 @@ function debugStatus(): void {
   await snap.initSnap();
   saveLoad = (async () => {
     const loaded = dev.fresh ? null : await snap.loadSave<Save>();
-    if (loaded && loaded.v === 1) save = { ...fresh(), ...loaded, settings: { ...fresh().settings, ...loaded.settings } };
+    if (loaded && loaded.v === 1) {
+      const f = fresh();
+      save = { ...f, ...loaded, practice: loaded.practice ?? f.practice, settings: { ...f.settings, ...loaded.settings } };
+    }
     if (save.daily && save.daily.d !== today() && !save.daily.solved) save.daily = undefined; // yesterday's unfinished puzzle
     setMuted(save.settings.muted);
     $("muteBtn").classList.toggle("off", isMuted());
@@ -711,6 +759,7 @@ function debugStatus(): void {
 (window as unknown as { __lh: unknown }).__lh = {
   get ladder() { return ladder; },
   get save() { return save; },
+  get ready() { return saveReady; },
   daily: () => dailyPuzzle(today()),
 };
 Object.assign(window, { __lhWords: isWord, __lhHint: hintFrom });
