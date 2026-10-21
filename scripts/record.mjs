@@ -96,12 +96,20 @@ await record("gameplay", "?day=1&fresh", async (ctx) => {
   const p = await page.evaluate(() => window.__lh.daily());
   const path1 = [...p.route, p.end]; // boil -> bowl, bows, lows, laws, lads, lady
   let t = await hops(ctx, path1.slice(0, 2), p.start, 8400, 1250, 600);
-  // a wrong word first (BOWS -> ZOWS shakes), then the right letter on the same tile (LOWS)
+  // a wrong word first (BOWS -> ZOWS shakes), then a hint: it lights the letter to change
   await at(t); await tap('#ladder .row.active .tile[data-col="0"]');
   await at(t + 550); await tap('#keyboard .key[data-k="z"]');
-  await at(t + 1700); await tap(`#keyboard .key[data-k="${path1[2][0]}"]`);
-  t += 2700;
-  t = await hops(ctx, path1.slice(3), path1[2], t, 1150, 550);
+  await at(t + 1700); await tap("#hintBtn");
+  const rest = await page.evaluate(() => {
+    const L = window.__lh.ladder, out = [], used = new Set([L.puzzle.start, ...L.steps]);
+    let cur = L.steps[L.steps.length - 1];
+    while (cur !== L.puzzle.end) { const n = window.__lhHint(cur, L.puzzle.end, used); out.push(n); used.add(n); cur = n; }
+    return { cur: L.steps[L.steps.length - 1], out };
+  });
+  const hcol = [...rest.cur].findIndex((c, i) => c !== rest.out[0][i]);
+  await at(t + 2900); await tap(`#keyboard .key[data-k="${rest.out[0][hcol]}"]`);
+  t += 3900;
+  t = await hops(ctx, rest.out.slice(1), rest.out[0], t, 1150, 550);
   await at(t + 4200); // celebration + results card
   await page.screenshot({ path: path.join(OUT, "dbg-done.png") });
   await tap("#doneHome");

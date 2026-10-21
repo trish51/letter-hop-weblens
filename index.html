@@ -57,12 +57,12 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11 12 4l8.5 7M6 9.5V19a1 1 0 0 0 1 1h3.5v-5h3v5H17a1 1 0 0 0 1-1V9.5" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </button>
         <div class="play-title"><div class="play-title-pill">
-          <div id="playMode" class="play-mode">Today's puzzle</div>
-          <div id="playClock" class="play-clock">0:00</div>
+          <div class="score-line"><span class="score-label">SCORE</span><b id="liveScore">120</b><i id="scoreFloat" class="score-float"></i></div>
+          <div class="play-sub"><span id="playMode">Today's puzzle</span> · <span id="playClock">0:00</span></div>
         </div></div>
         <div class="step-box">
-          <div class="step-label">HOPS</div>
-          <div class="step-val"><b id="stepCount">0</b><span>/<i id="parCount">5</i></span></div>
+          <div class="step-row"><span>Hops</span><b id="stepCount">0</b></div>
+          <div class="step-row par"><span>Par</span><b id="parCount">5</b></div>
         </div>
       </div>
       <div id="playHost" class="play-host"></div>
@@ -71,7 +71,7 @@
       </div>
       <div class="play-actions">
         <button id="undoBtn" class="btn small alt">↶ Undo</button>
-        <button id="hintBtn" class="btn small sun">Hint <span class="cost">−15</span></button>
+        <button id="hintBtn" class="btn small sun">Hint <span id="hintCount" class="count">3</span></button>
         <button id="resultsBtn" class="btn small hidden">Results</button>
       </div>
       <div id="keyboard" class="keyboard" aria-label="Keyboard"></div>
@@ -92,6 +92,7 @@
         </div>
         <div id="donePointsWrap" class="points-wrap">
           <div id="donePoints" class="points">+0</div>
+          <div id="doneWhy" class="why-line"></div>
           <div id="doneTotal" class="total-line"></div>
         </div>
         <div id="donePath" class="path"></div>
@@ -117,7 +118,8 @@
         </div>
         <div class="demo-steps" aria-hidden="true"><i></i><i></i><i></i></div>
         <div id="demoCaption" class="demo-caption" aria-live="polite">Tap a letter to change it</div>
-        <p class="help-sub">Every hop must be a real word.<br />Fewer hops = more points.</p>
+        <p class="help-sub">Every hop must be a real word.</p>
+        <div class="score-callout"><b>⭐ Score</b> Start at 100 · −10 per hint · −10 per hop over par · faster = bonus</div>
         <button id="helpClose" class="btn">Got it!</button>
       </div>
     </section>

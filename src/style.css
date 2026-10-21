@@ -49,6 +49,9 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 canvas#bg { position: fixed; inset: 0; width: 100%; height: 100%; display: block; transition: filter 0.4s ease; }
 /* While a puzzle is being played the pond goes soft and still, so the ladder stands out. */
 body.calm canvas#bg { filter: blur(5px) saturate(0.75) brightness(1.06); }
+/* practice option C: a black-and-white pond */
+canvas#bg[data-look="mono"] { filter: grayscale(1) brightness(1.05); }
+body.calm canvas#bg[data-look="mono"] { filter: blur(5px) grayscale(1) brightness(1.08); }
 
 /* ---------- screens ---------- */
 .screen {
@@ -96,7 +99,8 @@ body.calm canvas#bg { filter: blur(5px) saturate(0.75) brightness(1.06); }
 .btn.pulse.pressed, .btn.pulse.flash { animation: none; }
 .btn-row { display: flex; gap: 12px; margin-top: 14px; }
 .btn-row .btn { margin-top: 0; flex: 1; }
-.btn .cost { font-family: var(--body); font-weight: 800; font-size: 12px; background: rgba(0, 0, 0, 0.16); padding: 2px 7px; border-radius: 99px; }
+.btn .count { font-family: var(--body); font-weight: 900; font-size: 13px; min-width: 22px; height: 22px; line-height: 22px; background: #fff; color: #7a5200; border-radius: 99px; padding: 0 6px; }
+.btn:disabled .count { background: #dfe7e2; color: #9db0a6; }
 .icon-btn {
   width: 46px; height: 46px; border-radius: 50%; background: var(--cream); color: var(--leaf-dark);
   font-family: var(--display); font-weight: 600; font-size: 21px;
@@ -223,15 +227,21 @@ body.calm canvas#bg { filter: blur(5px) saturate(0.75) brightness(1.06); }
 .play-top > :last-child { justify-self: end; }
 .play-title { display: flex; justify-content: center; }
 .play-title-pill { background: var(--cream); border-radius: 99px; padding: 5px 16px 6px; text-align: center; box-shadow: 0 4px 0 var(--tile-edge); }
-.play-mode { font-family: var(--display); font-weight: 600; font-size: 17px; color: var(--leaf-dark); }
-.play-clock { font-size: 12px; font-weight: 800; color: var(--muted); font-variant-numeric: tabular-nums; }
-.step-box { width: 78px; text-align: center; padding: 4px 0 5px; border-radius: 16px; background: var(--cream); box-shadow: 0 4px 0 var(--tile-edge); }
-.step-label { font-size: 11px; font-weight: 800; color: var(--muted); letter-spacing: 0.5px; }
-.step-val { font-family: var(--display); font-weight: 600; font-size: 20px; line-height: 1.1; }
-.step-val b { color: var(--leaf-dark); font-weight: 600; }
-.step-val b.over { color: var(--coral); }
-.step-val span { color: var(--muted); font-size: 14px; }
-.step-val i { font-style: normal; color: var(--end); }
+/* live score: what you'd get if you finished now; "−10" floats up when a hint or an extra hop costs points */
+.score-line { position: relative; display: flex; align-items: baseline; justify-content: center; gap: 6px; }
+.score-label { font-size: 11px; font-weight: 900; letter-spacing: 0.8px; color: var(--muted); }
+#liveScore { font-family: var(--display); font-weight: 700; font-size: 24px; line-height: 1.05; color: var(--leaf-dark); font-variant-numeric: tabular-nums; min-width: 2.2ch; text-align: left; }
+.score-float { position: absolute; right: -26px; top: 0; font-style: normal; font-weight: 900; font-size: 15px; color: var(--coral); opacity: 0; pointer-events: none; }
+.score-float.go { animation: floatup 1.1s ease-out forwards; }
+@keyframes floatup { 0% { opacity: 0; transform: translateY(6px); } 15% { opacity: 1; } 100% { opacity: 0; transform: translateY(-18px); } }
+.play-sub { font-size: 12px; font-weight: 800; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.play-sub #playMode { color: var(--leaf-dark); }
+body.practice .play-sub #playMode { color: #8a4fd0; }
+.step-box { width: 92px; text-align: center; padding: 4px 0 5px; border-radius: 16px; background: var(--cream); box-shadow: 0 4px 0 var(--tile-edge); }
+.step-row { display: flex; align-items: baseline; justify-content: space-between; padding: 0 12px; font-size: 12px; font-weight: 800; color: var(--muted); }
+.step-row b { font-family: var(--display); font-weight: 600; font-size: 19px; line-height: 1.1; color: var(--leaf-dark); font-variant-numeric: tabular-nums; }
+.step-row b.over { color: var(--orange, #f08a24); }
+.step-row.par b { color: var(--end); font-size: 16px; }
 .play-host { --host: 56px; height: 68px; display: flex; align-items: center; padding-left: 4px; margin-top: 8px; }
 
 .ladder-wrap {
@@ -260,8 +270,9 @@ body.calm canvas#bg { filter: blur(5px) saturate(0.75) brightness(1.06); }
   background: var(--cream); box-shadow: 0 calc(var(--u) * 0.09) 0 var(--edge), 0 calc(var(--u) * 0.14) calc(var(--u) * 0.22) rgba(20, 70, 80, 0.14);
   transition: background 0.15s, color 0.15s, transform 0.15s, box-shadow 0.15s;
 }
-.tile.match { color: var(--match); }
-.tile.changed { background: var(--match-bg); color: var(--match); --edge: var(--match-edge); } /* the letter you changed: a good move, so green */
+/* yellow = the letter you changed in that hop; green = a letter already in its goal spot (green wins) */
+.tile.changed { background: #fff0b0; color: var(--ink); --edge: #efd06a; }
+.tile.match { background: var(--match-bg); color: var(--match); --edge: var(--match-edge); }
 .row.start .tile { color: var(--start); background: var(--start-bg); --edge: var(--start-edge); }
 .row.end .tile { color: var(--end); background: var(--end-bg); --edge: var(--end-edge); }
 .row.end .tile.match { background: var(--match-bg); color: var(--match); --edge: var(--match-edge); }
@@ -270,7 +281,11 @@ body.calm canvas#bg { filter: blur(5px) saturate(0.75) brightness(1.06); }
 
 /* the row you are editing: see-through blocks waiting for a tap */
 .row.active .tile { background: #fff; color: var(--ink); --edge: #cfe6ee; outline: 3px dashed #8fcbe0; outline-offset: -3px; cursor: pointer; }
-.row.active .tile.match { color: var(--match); }
+.row.active .tile.match { background: var(--match-bg); color: var(--match); --edge: var(--match-edge); }
+/* hint: the tile to change glows; a second hint makes its new letter's key glow too */
+.row.active .tile.hinted { outline: 3px solid var(--sun); box-shadow: 0 0 0 6px rgba(255, 207, 63, 0.45), 0 calc(var(--u) * 0.09) 0 var(--edge); }
+.key.hinted { background: var(--sun); color: #5a3b00; box-shadow: 0 4px 0 var(--sun-edge), 0 0 14px rgba(255, 207, 63, 0.9); animation: keyglow 1s ease-in-out infinite; }
+@keyframes keyglow { 50% { transform: translateY(-3px); } }
 .row.active .tile.sel { outline: 3px solid var(--coral); background: #fff; color: var(--coral-edge); --edge: #f6b9a5; transform: translateY(-6px); animation: bob 1s ease-in-out infinite; }
 .row.active .tile.sel::after { content: ""; position: absolute; left: 28%; right: 28%; bottom: 12%; height: 4px; border-radius: 2px; background: var(--coral); animation: blink 0.9s steps(2) infinite; }
 @keyframes bob { 50% { transform: translateY(-9px); } }
@@ -325,6 +340,7 @@ body.calm canvas#bg { filter: blur(5px) saturate(0.75) brightness(1.06); }
 .points-wrap { line-height: 1; }
 .points { font-family: var(--display); font-weight: 700; font-size: 52px; color: var(--leaf-dark); }
 .total-line { font-size: 14px; font-weight: 800; color: var(--muted); margin-top: 4px; }
+.why-line { font-size: 13px; font-weight: 800; color: var(--muted); margin-top: 6px; opacity: 0.9; }
 .path { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 6px; max-width: 320px; }
 .path b { font-family: var(--display); font-weight: 600; font-size: 15px; letter-spacing: 1px; color: var(--ink); background: #fff; border-radius: 8px; padding: 3px 7px; box-shadow: 0 2px 0 var(--tile-edge); }
 .path i { font-style: normal; color: var(--muted); font-weight: 900; }
@@ -355,6 +371,8 @@ body.calm canvas#bg { filter: blur(5px) saturate(0.75) brightness(1.06); }
 .demo-steps i.on { background: var(--leaf); transform: scale(1.3); }
 .demo-caption { font-family: var(--display); font-weight: 600; font-size: clamp(17px, 5.4vw, 22px); line-height: 28px; height: 28px; white-space: nowrap; color: var(--ink); }
 .help-sub { font-size: 15px; font-weight: 700; color: var(--muted); line-height: 1.4; }
+.score-callout { width: 100%; background: #fff3c4; border-radius: 14px; padding: 9px 12px; font-size: 14px; font-weight: 700; color: #6b4a00; line-height: 1.35; box-shadow: 0 3px 0 #efd06a; }
+.score-callout b { font-weight: 900; margin-right: 4px; }
 .help .btn { margin-top: 2px; }
 .pause-note { font-size: 16px; font-weight: 700; color: var(--muted); margin: 14px 0 4px; }
 

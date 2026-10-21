@@ -11,8 +11,12 @@ const KEYS = "bdgrst";
 const CAPTIONS = ["Tap a letter to change it", "Pick its new letter", "Hop until you reach the goal!"];
 
 function row(word: string, cls: string, label: string, changedAt = -1, sel = -1): string {
+  const plain = cls.includes("start") || cls.includes("end");
   const tiles = [...word]
-    .map((c, i) => `<div class="tile${i === changedAt ? " changed" : ""}${i === sel ? " sel" : ""}" data-col="${i}" style="--i:${i}">${c}</div>`)
+    .map((c, i) => {
+      const match = !plain && c === GOAL[i] ? " match" : ""; // green: already in its goal spot
+      return `<div class="tile${i === changedAt ? " changed" : ""}${match}${i === sel ? " sel" : ""}" data-col="${i}" style="--i:${i}">${c}</div>`;
+    })
     .join("");
   return `<div class="row ${cls}">${label ? `<span class="lbl">${label}</span>` : ""}${tiles}</div>`;
 }

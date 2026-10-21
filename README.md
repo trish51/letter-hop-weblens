@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/preview.gif" width="270" alt="Gameplay: the home screen, the animated how-to, a daily puzzle from BOIL to LADY with one wrong word, the results card, then a practice puzzle" />
+  <img src="docs/preview.gif" width="270" alt="Gameplay: the home screen, the animated how-to, a daily puzzle from BOIL to LADY with a wrong word and a hint, the results card, then a practice puzzle on the sunset pond" />
   <br /><sub><a href="docs/preview.mp4">Watch the full 30-second gameplay video (MP4, 720×1280)</a></sub>
 </p>
 
@@ -18,14 +18,14 @@
 
 Get from the **start word** to the **goal word** by changing **one letter at a time**. Every hop has to be a real 4-letter word.
 
-**Tap a letter** on your word, then **tap its new letter** on the keyboard. The new word drops into your ladder, and the letter you changed turns green. Finish in as few hops as you can: **par** is the shortest ladder there is.
+**Tap a letter** on your word, then **tap its new letter** on the keyboard. The new word drops into your ladder: the letter you changed shows **yellow**, and any letter already in its goal spot shows **green**, so you can watch the green fill up as you get closer. Finish in as few hops as you can: **par** is the shortest ladder there is.
 
 - **One puzzle a day.** Everyone gets the same start and goal words, and a new pair arrives at midnight UTC.
-- **Scoring:** 100 points at par, −10 for each hop over par, −15 for a hint, with a minimum of 10, plus a speed bonus of up to +20.
+- **Live score:** you start at 100, −10 for each hint and each hop over par (never below 10), plus a speed bonus of up to +20 that drains over the first 3 minutes. The score at the top is what you'd get if you finished right now, and a "−10" floats up whenever something costs points.
 - **Ladder Points:** your daily scores add up, and that running total goes to the Lens's **Snapchat leaderboard**.
 - **Streaks:** solve on consecutive days to build your 🔥 streak.
-- **Hints and undo:** a hint plays the next best word for you. Undo takes back your last hop.
-- **Practice:** unlimited extra puzzles that don't touch your points. They come from a separate pool of 2,000 pairs dealt in a shuffled order per player, so nothing repeats until you've played them all, and practice never shows a daily pair.
+- **Hints (3 per puzzle):** the first hint lights up the letter to change, and a second one on the same word lights up its new letter. Hints follow a shortest path from wherever you are, whatever route you took. **Undo** takes back your last hop.
+- **Practice:** unlimited extra puzzles on a sunset pond, so it never feels like the daily. They don't touch your points. They come from a separate pool of 2,000 pairs dealt in a shuffled order per player, so nothing repeats until you've played them all, and practice never shows a daily pair.
 - **Hopper the frog** hosts: he hops on good words, shakes on wrong ones and parties when you solve. Tap him on the home screen.
 - **Your Bitmoji** sits next to your stats and celebrates with you on the results card.
 - **Saved progress:** points, streaks, history and an unfinished daily are kept with Snapchat's storage.
@@ -36,9 +36,9 @@ Get from the **start word** to the **goal word** by changing **one letter at a t
 |:---:|:---:|:---:|:---:|:---:|
 | <img src="docs/screens/01-home.png" width="150" alt="Home screen with the animated Letter Hop logo, Hopper and the Daily button" /> | <img src="docs/screens/02-how-to-play.png" width="150" alt="Animated how-to: tapping a letter on DARE" /> | <img src="docs/screens/03-play-start.png" width="150" alt="First puzzle, with Hopper coaching: tap a letter to change it" /> | <img src="docs/screens/05-play-mid.png" width="150" alt="A ladder in progress, the word being edited shown large" /> | <img src="docs/screens/04-invalid.png" width="150" alt="An invalid word shaking red" /> |
 
-| Solved | Results | Reviewing your ladder | Home, daily completed | Practice |
+| Hint | Solved | Results | Home, daily completed | Practice |
 |:---:|:---:|:---:|:---:|:---:|
-| <img src="docs/screens/06-solve.png" width="150" alt="The solved ladder turning green with confetti" /> | <img src="docs/screens/07-solved.png" width="150" alt="Results card: Par, hops, time, streak, points and path" /> | <img src="docs/screens/08b-solved-review.png" width="150" alt="The finished ladder with a Results button" /> | <img src="docs/screens/08-home-solved.png" width="150" alt="Home screen with the Daily button marked Completed" /> | <img src="docs/screens/09-practice-solved.png" width="150" alt="Practice results with Next word and Home" /> |
+| <img src="docs/screens/05b-hint.png" width="150" alt="A hint lighting up the letter to change and its new letter on the keyboard" /> | <img src="docs/screens/06-solve.png" width="150" alt="The solved ladder turning green with confetti" /> | <img src="docs/screens/07-solved.png" width="150" alt="Results card: Par, hops, time, streak, points, breakdown and path" /> | <img src="docs/screens/08-home-solved.png" width="150" alt="Home screen with the Daily button marked Completed" /> | <img src="docs/screens/09-practice-solved.png" width="150" alt="Practice results with Next word and Home" /> |
 
 ## Built with
 

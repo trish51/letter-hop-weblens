@@ -112,10 +112,23 @@ ok((await ladder()).steps.length === 1, `valid hop ${path[1]}`);
 await page.locator("#undoBtn").click({ force: true });
 await wait(350);
 ok((await ladder()).steps.length === 0, "undo removes the hop");
+const scoreBefore = Number(await page.locator("#liveScore").textContent());
 await page.locator("#hintBtn").click({ force: true });
 await wait(500);
 let l = await ladder();
-ok(l.steps.length === 1 && l.hints === 1, `hint plays a word (${l.steps[0]})`);
+ok(l.steps.length === 0 && l.hints === 1 && (await page.locator("#ladder .row.active .tile.hinted.sel").count()) === 1, "hint 1 highlights (and selects) the letter to change, plays nothing");
+ok(Number(await page.locator("#liveScore").textContent()) <= scoreBefore - 10, "live score drops by 10 for a hint");
+ok((await page.locator("#hintCount").textContent()) === "2", "hint badge counts down");
+await page.locator("#hintBtn").click({ force: true });
+await wait(400);
+const glowKey = await page.locator("#keyboard .key.hinted").getAttribute("data-k");
+ok((await ladder()).hints === 2 && !!glowKey, `hint 2 on the same word lights its new letter (${glowKey})`);
+await wait(700);
+await shot("05b-hint");
+await tapKey(glowKey);
+await wait(450);
+l = await ladder();
+ok(l.steps.length === 1, `the hinted hop plays (${l.steps[0]})`);
 // continue from wherever the hint went, along its shortest path
 const rest = await page.evaluate(() => {
   const out = [];
@@ -143,8 +156,9 @@ l = await ladder();
 ok(l.solved, "daily solved");
 ok(await page.locator("#done").isVisible(), "solved panel shows");
 const save = await page.evaluate(() => window.__lh.save);
-const expect = Math.max(10, 100 - 15) + 0; // par, one hint; plus a speed bonus
-ok(save.total >= expect && save.total <= expect + 20, `Ladder Points ${save.total} (≈85 + speed bonus)`);
+const expect = 100 - 20; // par, two hints; plus a speed bonus
+ok(save.total >= expect && save.total <= expect + 20, `Ladder Points ${save.total} (80 + speed bonus)`);
+ok((await page.locator("#doneWhy").textContent()).includes("−20 hints"), "results show the breakdown line");
 ok(save.streak === 1 && save.lastSolved >= 0 && save.history.length === 1 && save.daily.solved, "streak 1, history saved, daily marked solved");
 ok(/\d\d:\d\d:\d\d/.test(await page.locator("#nextClock").textContent()), "next puzzle countdown shows hh:mm:ss");
 await wait(1200);

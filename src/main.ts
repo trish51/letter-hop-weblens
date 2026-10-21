@@ -7,11 +7,11 @@ import "@fontsource/nunito/latin-700.css";
 import "@fontsource/nunito/latin-800.css";
 import "@fontsource/nunito/latin-900.css";
 import "./style.css";
-import { Backdrop } from "./bg";
+import { Backdrop, Variant } from "./bg";
 import { Host, cheer } from "./host";
 import { dailyPuzzle, practiceAt, PRACTICE_COUNT, utcDay, msToNextDay, EPOCH_DAY, stepsLeft, WORD_COUNT, isWord, hintFrom } from "./words";
 import { Demo } from "./demo";
-import { Ladder, newLadder, current, tryStep, undo, useHint, score, StepResult } from "./game";
+import { Ladder, newLadder, current, tryStep, undo, hintTarget, MAX_HINTS, score, StepResult } from "./game";
 import * as snap from "./snap";
 import { unlockAudio, suspendAudio, resumeAudio, setMuted, isMuted, sfx } from "./audio";
 
@@ -141,6 +141,8 @@ function renderHome(): void {
 let homeGreeted = false;
 function goHome(): void {
   ladder = null;
+  document.body.classList.remove("practice");
+  backdrop.setVariant("day");
   setCalm(false);
   placeFace("home");
   placeHost("home");
@@ -159,6 +161,8 @@ let mode: "daily" | "practice" = "daily";
 let sel = -1; // selected column on the active row
 let draft = ""; // the active row's letters
 let busy = false; // during the solve celebration
+/** The current hint: which word it points to, and how much it has shown (1 = the tile, 2 = the letter too). */
+let hint: { from: string; word: string; col: number; level: 1 | 2 } | null = null;
 let paused = false;
 
 async function ensureSave(): Promise<void> {
@@ -212,10 +216,15 @@ function begin(l: Ladder, m: "daily" | "practice"): void {
   ladder = l;
   mode = m;
   sel = -1;
+  hint = null;
+  lastScore = -1;
+  document.body.classList.toggle("practice", m === "practice");
+  backdrop.setVariant(m === "practice" ? PRACTICE_LOOK : "day");
   draft = current(l);
   busy = false;
   paused = false;
   $("playMode").textContent = m === "daily" ? "Today's puzzle" + (debugOn ? ` #${l.puzzle.number}` : "") : "Practice";
+  $("playClock").textContent = fmtClock(l.elapsedMs);
   $("parCount").textContent = String(l.puzzle.par);
   placeHost("play");
   setScreens(["play"]);
@@ -311,8 +320,16 @@ function renderLadder(): void {
   const sc = $("stepCount");
   sc.textContent = String(n);
   sc.classList.toggle("over", n > p.par);
+  // hint: glow on the tile to change; on a second hint, on its new letter's key too
+  if (hint && hint.from !== current(ladder)) hint = null;
+  ladderEl.querySelector(`.row.active .tile[data-col="${hint?.col}"]`)?.classList.add("hinted");
+  document.querySelectorAll("#keyboard .key.hinted").forEach((k) => k.classList.remove("hinted"));
+  if (hint?.level === 2) document.querySelector(`#keyboard .key[data-k="${hint.word[hint.col]}"]`)?.classList.add("hinted");
+  const left = MAX_HINTS - ladder.hints;
+  $("hintCount").textContent = String(left);
   $<HTMLButtonElement>("undoBtn").disabled = n === 0 || ladder.solved;
-  $<HTMLButtonElement>("hintBtn").disabled = ladder.solved;
+  $<HTMLButtonElement>("hintBtn").disabled = ladder.solved || left <= 0;
+  updateScore();
   $("undoBtn").classList.toggle("hidden", ladder.solved);
   $("hintBtn").classList.toggle("hidden", ladder.solved);
   $("resultsBtn").classList.toggle("hidden", !ladder.solved);
@@ -384,9 +401,11 @@ function handleResult(r: StepResult, word: string, viaHint: boolean): void {
     }
     const left = stepsLeft(word, ladder.puzzle.end);
     buzz(12);
+    const overNow = ladder.steps.length === ladder.puzzle.par + 1;
     sfx.hop(left !== undefined ? 1 - Math.min(1, left / Math.max(1, ladder.puzzle.par)) : 0);
     host.mood("bounce");
-    host.say(viaHint ? `Try ${W}!` : cheer(left), 1500, viaHint ? "gold" : "good");
+    if (overNow) host.say("Over par! −10 a hop", 1800, "gold");
+    else host.say(viaHint ? `Try ${W}!` : cheer(left), 1500, viaHint ? "gold" : "good");
     renderLadder();
     saveDailyProgress();
     return;
@@ -422,15 +441,51 @@ function doUndo(): void {
 
 function doHint(): void {
   if (!ladder || busy || ladder.solved) return;
-  const h = useHint(ladder);
-  if (!h) {
-    sfx.bad();
-    host.mood("shake");
-    host.say("Stuck! Try Undo", 2000, "bad");
-    return;
+  const cur = current(ladder);
+  if (hint && hint.from === cur && hint.level === 2) {
+    host.say(`Tap the glowing ${hint.word[hint.col].toUpperCase()}`, 1600, "gold");
+    return; // nothing more to show: no charge
   }
+  if (ladder.hints >= MAX_HINTS) return;
+  if (hint && hint.from === cur) {
+    hint.level = 2; // second hint on the same word: show the new letter too
+    host.say("Use the glowing key!", 1800, "gold");
+  } else {
+    const t = hintTarget(ladder);
+    if (!t) {
+      sfx.bad();
+      host.mood("shake");
+      host.say("No way on from here. Try Undo", 2200, "bad");
+      return; // no charge
+    }
+    hint = { from: cur, word: t.word, col: t.col, level: 1 };
+    sel = t.col; // the hinted tile is selected, ready for a key
+    draft = cur;
+    host.say("Change this letter!", 1800, "gold");
+  }
+  ladder.hints++;
   sfx.hint();
-  handleResult(h.result, h.word, true);
+  if (coaching) coach(true);
+  renderLadder();
+  saveDailyProgress();
+}
+
+// ---------- live score ----------
+
+let lastScore = -1;
+/** What the player would score if they finished right now (it drains as the speed bonus runs down). */
+function updateScore(): void {
+  if (!ladder) return;
+  const v = score(ladder).total;
+  $("liveScore").textContent = String(v);
+  if (lastScore >= 0 && v <= lastScore - 5) {
+    const f = $("scoreFloat");
+    f.textContent = `−${lastScore - v}`;
+    f.classList.remove("go");
+    void f.offsetWidth;
+    f.classList.add("go");
+  }
+  lastScore = v;
 }
 
 /** Haptics where the phone supports it (Android; iPhones ignore it). */
@@ -551,11 +606,14 @@ function showDone(animate: boolean): void {
   const streak = liveStreak();
   $("chipStreak").innerHTML = `🔥 <b>${streak}</b>`;
   $("chipStreak").classList.toggle("hidden", !daily);
-  $("donePointsWrap").classList.toggle("hidden", !daily);
-  if (daily) {
-    countUp($("donePoints"), animate ? 0 : s.total, s.total, "+");
-    $("doneTotal").textContent = `${pts(save.total)} Ladder Points`;
-  }
+  countUp($("donePoints"), animate ? 0 : s.total, s.total, daily ? "+" : "");
+  const why: string[] = [];
+  if (s.overPar) why.push(`−${s.overPar} over par`);
+  if (s.hints) why.push(`−${s.hints} hint${l.hints > 1 ? "s" : ""}`);
+  if (why.length || s.timeBonus) why.push(`+${s.timeBonus} speed`);
+  $("doneWhy").textContent = why.join(" · ");
+  $("doneWhy").classList.toggle("hidden", !why.length);
+  $("doneTotal").textContent = daily ? `${pts(save.total)} Ladder Points` : "Practice doesn't count";
   $("donePath").innerHTML = pathHtml([p.start, ...l.steps]);
   const over = n > p.par;
   $("shortBtn").classList.toggle("hidden", !over);
@@ -679,6 +737,8 @@ window.addEventListener("keydown", (e) => {
 // ---------- clock + pause ----------
 
 const backdrop = new Backdrop($<HTMLCanvasElement>("bg"));
+/** How the pond looks in practice, so it never feels like the daily ("dusk" | "mono" | "night"). */
+const PRACTICE_LOOK: Variant = (DEV_TOOLS && (new URLSearchParams(location.search).get("look") as Variant)) || "dusk";
 
 let lastT = performance.now();
 let lastSec = -1;
@@ -692,7 +752,10 @@ function frame(t: number): void {
   const sec = Math.floor(Date.now() / 1000);
   if (sec !== lastSec) {
     lastSec = sec;
-    if (ladder && isOn("play")) $("playClock").textContent = fmtClock(ladder.elapsedMs);
+    if (ladder && isOn("play")) {
+      $("playClock").textContent = fmtClock(ladder.elapsedMs);
+      if (!ladder.solved) updateScore();
+    }
     const left = fmtCountdown(msToNextDay());
     const a = document.getElementById("nextClock");
     if (a) a.textContent = left;

@@ -9,6 +9,28 @@ function rng(seed: number): () => number {
   return () => ((s = (s * 16807) % 2147483647) / 2147483647);
 }
 
+/** day = the daily and home; the others are candidate looks for practice. */
+export type Variant = "day" | "dusk" | "night" | "mono";
+
+interface Look {
+  sky: [string, string];
+  sun: string;
+  halo: string;
+  water: [string, string, string];
+  /** multiplied over the whole frame after drawing (tints pads, clouds and reeds to match) */
+  tint?: string;
+  stars?: boolean;
+}
+const LOOKS: Record<Variant, Look> = {
+  day: { sky: ["#7fcdf2", "#d8f4fc"], sun: "#fff1a6", halo: "255,244,190", water: ["#7fd6e4", "#4cb5d0", "#2b8db4"] },
+  // practice option A: the same pond at sunset
+  dusk: { sky: ["#ff9a7a", "#ffd9a0"], sun: "#ffe08a", halo: "255,190,120", water: ["#f2b38f", "#c9839a", "#7a6aa6"], tint: "#ffe2cc" },
+  // practice option B: the pond by moonlight
+  night: { sky: ["#1c2a5a", "#4a5f9a"], sun: "#f4f1d0", halo: "220,225,255", water: ["#3d5a8a", "#2c4373", "#1c2c55"], tint: "#8f9fd0", stars: true },
+  // practice option C: black and white (the colours come from a CSS filter on the canvas)
+  mono: { sky: ["#7fcdf2", "#d8f4fc"], sun: "#fff1a6", halo: "255,244,190", water: ["#7fd6e4", "#4cb5d0", "#2b8db4"] },
+};
+
 interface Pad { x: number; y: number; r: number; rot: number; flower: 0 | 1 | 2; ph: number }
 
 export class Backdrop {
@@ -23,6 +45,15 @@ export class Backdrop {
   private pads: Pad[] = [];
   /** 0..1: celebration sparkle (on a solve). */
   glow = 0;
+  private variant: Variant = "day";
+
+  setVariant(v: Variant): void {
+    if (v === this.variant) return;
+    this.variant = v;
+    this.canvas.dataset.look = v;
+    this.paintStatic();
+    this.draw();
+  }
 
   constructor(private canvas: HTMLCanvasElement) {
     this.ctx = canvas.getContext("2d")!;
@@ -80,20 +111,21 @@ export class Backdrop {
     const { w, h, shore } = this;
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
 
+    const look = LOOKS[this.variant];
     const sky = ctx.createLinearGradient(0, 0, 0, shore);
-    sky.addColorStop(0, "#7fcdf2");
-    sky.addColorStop(1, "#d8f4fc");
+    sky.addColorStop(0, look.sky[0]);
+    sky.addColorStop(1, look.sky[1]);
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, w, shore + 2);
 
     // sun
     const sx = w * 0.8, sy = h * 0.075, sr = Math.min(w, 480) * 0.075;
     const halo = ctx.createRadialGradient(sx, sy, sr * 0.6, sx, sy, sr * 3);
-    halo.addColorStop(0, "rgba(255,244,190,0.9)");
-    halo.addColorStop(1, "rgba(255,244,190,0)");
+    halo.addColorStop(0, `rgba(${look.halo},0.9)`);
+    halo.addColorStop(1, `rgba(${look.halo},0)`);
     ctx.fillStyle = halo;
     ctx.fillRect(sx - sr * 3, sy - sr * 3, sr * 6, sr * 6);
-    ctx.fillStyle = "#fff1a6";
+    ctx.fillStyle = look.sun;
     circle(ctx, sx, sy, sr);
 
     // hills with rounded trees
@@ -112,9 +144,9 @@ export class Backdrop {
 
     // water
     const water = ctx.createLinearGradient(0, shore, 0, h);
-    water.addColorStop(0, "#7fd6e4");
-    water.addColorStop(0.35, "#4cb5d0");
-    water.addColorStop(1, "#2b8db4");
+    water.addColorStop(0, look.water[0]);
+    water.addColorStop(0.35, look.water[1]);
+    water.addColorStop(1, look.water[2]);
     ctx.fillStyle = water;
     ctx.fillRect(0, shore + 4, w, h - shore);
     // bank reflection
@@ -167,6 +199,25 @@ export class Backdrop {
     // reeds on both banks
     reeds(ctx, -4 * s, shore + 26 * s, s, t, 1);
     reeds(ctx, w + 4 * s, shore + 30 * s, s, t + 1.3, -1);
+
+    // practice looks: tint everything to match the sky
+    const look = LOOKS[this.variant];
+    if (look.tint) {
+      ctx.globalCompositeOperation = "multiply";
+      ctx.fillStyle = look.tint;
+      ctx.fillRect(0, 0, w, h);
+      ctx.globalCompositeOperation = "source-over";
+    }
+    if (look.stars) {
+      const r2 = rng(5);
+      ctx.fillStyle = "#fffbe0";
+      for (let i = 0; i < 40; i++) {
+        const x = r2() * w, y = r2() * shore * 0.75;
+        ctx.globalAlpha = 0.4 + 0.6 * Math.max(0, Math.sin(t * 1.3 + i));
+        ctx.fillRect(x, y, 2, 2);
+      }
+      ctx.globalAlpha = 1;
+    }
 
     // celebration sparkles
     if (this.glow > 0) {

@@ -41,14 +41,20 @@ export function undo(l: Ladder): string | undefined {
   return l.steps.pop();
 }
 
-/** Plays the next word on a shortest path for the player. Undefined = no way on from here (undo first). */
-export function useHint(l: Ladder): { word: string; result: StepResult } | undefined {
+export const MAX_HINTS = 3;
+
+/**
+ * The next word on a shortest path from where the player is now (whatever route they took), and
+ * the column that changes. The hint shows that column first, then (a second hint) its new letter.
+ * Undefined = no way on from here (undo first) or already solved.
+ */
+export function hintTarget(l: Ladder): { word: string; col: number } | undefined {
   if (l.solved) return undefined;
   const used = new Set([l.puzzle.start, ...l.steps]);
-  const word = hintFrom(current(l), l.puzzle.end, used);
+  const cur = current(l);
+  const word = hintFrom(cur, l.puzzle.end, used);
   if (!word) return undefined;
-  l.hints++;
-  return { word, result: tryStep(l, word) };
+  return { word, col: [0, 1, 2, 3].find((i) => cur[i] !== word[i])! };
 }
 
 // ---------- scoring ----------
@@ -56,7 +62,7 @@ export function useHint(l: Ladder): { word: string; result: StepResult } | undef
 export const SCORE = {
   base: 100,
   perExtraStep: 10,
-  perHint: 15,
+  perHint: 10,
   min: 10,
   /** Time bonus: +MAX_BONUS for an instant solve, falling to 0 at BONUS_SECONDS. */
   maxBonus: 20,
