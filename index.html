@@ -42,7 +42,7 @@
            secondary info lives here. The logo and PLAY stay in the visible area. -->
       <div class="home-foot">
         <div class="foot-stats">
-          <span>Ladder Points <b id="footPoints">0</b></span>
+          <span class="me"><i id="meFace" class="me-face" aria-label="You"></i>Ladder Points <b id="footPoints">0</b></span>
           <span>🔥 Streak <b id="footStreak">0</b></span>
         </div>
         <div id="homeStatus" class="status-line hidden"></div>
@@ -81,7 +81,10 @@
     <section id="done" class="screen dim hidden">
       <div class="panel done">
         <button id="doneClose" class="close-x" aria-label="Close and look at your ladder">✕</button>
-        <div id="doneTitle" class="done-title">Par!</div>
+        <div class="done-head">
+          <div id="doneFace" class="me-face big hidden" aria-label="Your Bitmoji"></div>
+          <div id="doneTitle" class="done-title">Par!</div>
+        </div>
         <div class="chips">
           <span id="chipHops" class="chip"></span>
           <span id="chipTime" class="chip"></span>

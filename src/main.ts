@@ -1,5 +1,5 @@
 // main.ts — Letter Hop game flow: home -> play (daily or practice) -> solved.
-import { debugOn, BUILD, dev } from "./config";
+import { debugOn, BUILD, dev, DEV_TOOLS } from "./config";
 import "@fontsource/fredoka/latin-600.css";
 import "@fontsource/fredoka/latin-700.css";
 import "@fontsource/nunito/latin-600.css";
@@ -55,7 +55,7 @@ function persist(): void {
 }
 
 // DEBUG builds can step between dailies (◀ ▶ on the home screen, or ?day=N). Release: always today.
-let devDay: number | null = debugOn && dev.day !== undefined ? dev.day : null;
+let devDay: number | null = dev.day !== undefined ? dev.day : null; // dev.day only exists in test builds
 const today = (): number => (devDay !== null ? EPOCH_DAY + devDay - 1 : utcDay());
 /** The streak as it stands today: it only survives if yesterday (or today) was solved. */
 const liveStreak = (): number => (save.lastSolved >= today() - 1 ? save.streak : 0);
@@ -142,6 +142,7 @@ let homeGreeted = false;
 function goHome(): void {
   ladder = null;
   setCalm(false);
+  placeFace("home");
   placeHost("home");
   renderHome();
   setScreens(["home"]);
@@ -441,6 +442,39 @@ function buzz(pattern: number | number[]): void {
   }
 }
 
+// ---------- the player's face (Bitmoji) ----------
+
+let bitmoji: HTMLImageElement | null = null;
+/** A simple round "you" face for players without a Bitmoji (and outside Snapchat). */
+const YOU_FACE = `<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="20" fill="#ffe1b8"/><circle cx="14" cy="17" r="2.6" fill="#23414a"/><circle cx="26" cy="17" r="2.6" fill="#23414a"/><path d="M13 25 Q20 31 27 25" stroke="#23414a" stroke-width="2.6" fill="none" stroke-linecap="round"/><ellipse cx="10" cy="23" rx="3" ry="2" fill="#ff9cb8" opacity=".6"/><ellipse cx="30" cy="23" rx="3" ry="2" fill="#ff9cb8" opacity=".6"/></svg>`;
+
+/** Test builds only: a generic cartoon avatar standing in for a Bitmoji. */
+function standIn(): HTMLImageElement {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#cfeefa"/><path d="M14 100 Q16 74 50 72 Q84 74 86 100Z" fill="#7a5cff"/><path d="M40 70 L50 82 L60 70Z" fill="#fff"/><rect x="43" y="58" width="14" height="14" rx="5" fill="#f2b98f"/><ellipse cx="50" cy="42" rx="22" ry="25" fill="#f7c9a1"/><path d="M27 40 Q26 14 50 14 Q76 14 73 42 Q70 26 52 26 Q36 26 27 40Z" fill="#5a3a26"/><circle cx="41" cy="44" r="3.2" fill="#2a1a10"/><circle cx="59" cy="44" r="3.2" fill="#2a1a10"/><path d="M40 54 Q50 63 60 54" stroke="#b5523b" stroke-width="3.2" fill="none" stroke-linecap="round"/><ellipse cx="35" cy="52" rx="4" ry="2.5" fill="#ff9c8c" opacity=".6"/><ellipse cx="65" cy="52" rx="4" ry="2.5" fill="#ff9c8c" opacity=".6"/></svg>`;
+  const img = new Image();
+  img.alt = "Your Bitmoji (stand-in)";
+  img.src = "data:image/svg+xml," + encodeURIComponent(svg);
+  return img;
+}
+
+/** The one Bitmoji <img> moves between the stats row and the results card (never both on screen). */
+function placeFace(where: "home" | "done"): void {
+  const home = $("meFace");
+  const done = $("doneFace");
+  if (where === "done") {
+    done.classList.toggle("hidden", !bitmoji);
+    if (bitmoji) {
+      done.replaceChildren(bitmoji);
+      done.style.animation = "none"; // replay the pop-in each time
+      void done.offsetWidth;
+      done.style.animation = "";
+    }
+    return;
+  }
+  if (bitmoji) home.replaceChildren(bitmoji);
+  else if (!home.firstChild) home.innerHTML = YOU_FACE;
+}
+
 // ---------- solve ----------
 
 function confetti(): void {
@@ -534,6 +568,7 @@ function showDone(animate: boolean): void {
   if (daily && lastSubmit) boardStatus(lastSubmit, "doneStatus");
   else $("doneStatus").classList.add("hidden");
   busy = false;
+  placeFace("done");
   setScreens(["play", "done"]);
 }
 
@@ -799,6 +834,7 @@ function debugStatus(): void {
       save = { ...f, ...loaded, practice: loaded.practice ?? f.practice, settings: { ...f.settings, ...loaded.settings } };
     }
     if (save.daily && save.daily.d !== today() && !save.daily.solved) save.daily = undefined; // yesterday's unfinished puzzle
+    if (dev.skipintro) save.settings = { ...save.settings, seenHelp: true, coached: true };
     setMuted(save.settings.muted);
     $("muteBtn").classList.toggle("off", isMuted());
     saveReady = true;
@@ -806,7 +842,13 @@ function debugStatus(): void {
   })();
   await Promise.all([saveLoad, ...fonts]);
   if (isOn("home")) renderHome();
-  // Bitmoji: placement to be decided (Hopper stays the host either way).
+  // Bitmoji: the player's face in the stats row and celebrating on the results card. Hopper stays the host.
+  if (!dev.noface) {
+    bitmoji = await snap.loadBitmoji();
+    // Test builds outside Snapchat: a stand-in avatar, so the Bitmoji spots can be judged.
+    if (!bitmoji && DEV_TOOLS && snap.isStub()) bitmoji = standIn();
+    placeFace("home");
+  }
 })();
 
 // dev hooks for the Playwright tests

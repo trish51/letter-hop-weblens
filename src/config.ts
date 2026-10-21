@@ -9,7 +9,7 @@
 // and the single-file preview (vite.preview.config.ts). The Lens build (npm run zip) compiles them
 // out (__DEV_TOOLS__ = false), so with DEBUG = false nothing a player can do turns dev mode on.
 export const DEBUG = false;
-export const BUILD = 4;
+export const BUILD = 5;
 
 declare const __DEV_TOOLS__: boolean;
 export const DEV_TOOLS = __DEV_TOOLS__;
@@ -29,5 +29,7 @@ export const dev = {
   fresh: params.has("fresh"),
   /** ?noface  use the fallback host even when a Bitmoji is available (clean screenshots). */
   noface: params.has("noface"),
+  /** ?skipintro  (test builds) skip the how-to and first-play coaching, for recordings. */
+  skipintro: DEV_TOOLS && params.has("skipintro"),
 };
 
