@@ -605,21 +605,41 @@ function boardStatus(r: snap.SubmitResult, id: string): void {
   }
 }
 
-async function openLeaderboard(statusId: string): Promise<void> {
+let boardOpening = false;
+async function openLeaderboard(statusId: string, btnId: string): Promise<void> {
+  if (boardOpening) return; // one request at a time: the panel can take a few seconds
   await ensureSave();
   if (!snap.has("leaderboards")) {
     host.say("Leaderboard opens in Snapchat", 2000);
     if (debugOn) boardStatus({ ok: false, error: "UNSUPPORTED" }, statusId);
     return;
   }
+  if (save.total <= 0) {
+    // Snapchat shows no panel until you have a score, so say how to get one
+    host.say("Solve a daily to get on the board!", 2600, "gold");
+    return;
+  }
+  const btn = $(btnId);
+  const label = btn.textContent ?? "";
+  boardOpening = true;
+  btn.classList.add("busy");
+  btn.textContent = "Opening…";
   if (debugOn) {
     const el = $(statusId);
     el.textContent = `Sending ${pts(save.total)}…`;
     el.className = "status-line";
   }
-  const r = await snap.showLeaderboard(save.total);
-  if (save.total > 0) boardStatus(r, statusId);
-  else if (debugOn) boardStatus(r, statusId);
+  try {
+    const r = await Promise.race([
+      snap.showLeaderboard(save.total),
+      new Promise<snap.SubmitResult>((res) => setTimeout(() => res({ ok: false, error: "TIMEOUT" }), 12000)),
+    ]);
+    boardStatus(r, statusId);
+  } finally {
+    boardOpening = false;
+    btn.classList.remove("busy");
+    btn.textContent = label;
+  }
 }
 
 // ---------- keyboard ----------
@@ -710,7 +730,7 @@ window.addEventListener("contextmenu", (e) => e.preventDefault());
 
 tap("playBtn", () => void startDaily());
 tap("practiceBtn", startPractice);
-tap("homeBoardBtn", () => void openLeaderboard("homeStatus"));
+tap("homeBoardBtn", () => void openLeaderboard("homeStatus", "homeBoardBtn"));
 tap("helpBtn", () => openHelp());
 tap("helpClose", () => {
   demo.stop();
@@ -733,7 +753,7 @@ tap("resumeBtn", () => {
   setScreens(["play"]);
 });
 tap("donePrimary", () => {
-  if (mode === "daily") void openLeaderboard("doneStatus");
+  if (mode === "daily") void openLeaderboard("doneStatus", "donePrimary");
   else startPractice();
 });
 tap("doneHome", goHome);
