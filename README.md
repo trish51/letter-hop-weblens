@@ -10,6 +10,14 @@
 </p>
 
 <p align="center">
+  <b><a href="https://www.snapchat.com/lens/5157a641318c4753aaa05a826552db09">▶ Play Letter Hop on Snapchat</a></b>
+</p>
+<p align="center">
+  <img src="docs/snapcode.png" width="180" alt="Snapcode for Letter Hop: scan in Snapchat to play" /><br />
+  <i>Scan with the Snapchat camera to play.</i>
+</p>
+
+<p align="center">
   <img src="docs/preview.gif" width="270" alt="Gameplay: the home screen, the animated how-to, a daily puzzle from BOIL to LADY with a wrong word and a hint, the results card, then a practice puzzle on the sunset pond" />
   <br /><sub><a href="docs/preview.mp4">Watch the full 30-second gameplay video (MP4, 720×1280)</a></sub>
 </p>
